@@ -1,0 +1,2936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE GILDED TRAY — 1925 Gatsby Soiree</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,400;1,6..96,600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <style>
+    :root {
+      --ink: #08111A;
+      --ink-deep: #04090E;
+      --teal: #294B52;
+      --teal-dark: #1A3238;
+      --crimson: #6E1E21;
+      --crimson-bright: #96292D;
+      --cream: #E8DCC6;
+      --cream-light: #F5EDE0;
+      --gold: #C69D4B;
+      --gold-bright: #ECD088;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--ink-deep);
+      font-family: 'Bodoni Moda', Didot, 'Playfair Display', Georgia, serif;
+      color: var(--cream);
+      outline: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 25%, #12232C 0%, var(--ink-deep) 100%);
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* Lithographed Vintage Paper & Film Grain Overlay */
+    .vintage-grain {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      opacity: 0.085;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+
+    /* Subtle Outer Poster Frame Hairline */
+    .poster-frame-border {
+      pointer-events: none;
+      position: fixed;
+      inset: 10px;
+      z-index: 15;
+      border: 1px solid rgba(198, 157, 75, 0.38);
+      box-shadow: inset 0 0 0 3px rgba(8, 17, 26, 0.45), inset 0 0 0 4px rgba(198, 157, 75, 0.2);
+    }
+
+    /* Top Right Minimalist Utility Buttons */
+    .top-controls {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      z-index: 30;
+      display: flex;
+      gap: 8px;
+    }
+
+    .deco-icon-btn {
+      background: rgba(8, 17, 26, 0.86);
+      border: 1px solid rgba(198, 157, 75, 0.72);
+      color: var(--cream);
+      font-family: 'Bodoni Moda', serif;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 6px 13px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .deco-icon-btn:hover {
+      background: var(--crimson);
+      border-color: var(--gold-bright);
+      color: var(--cream-light);
+    }
+
+    /* Minimalist Art Deco Poster Overlay Screens */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 35%, rgba(26, 50, 56, 0.78) 0%, rgba(4, 9, 14, 0.94) 100%);
+      backdrop-filter: blur(2px);
+      overflow-y: auto;
+    }
+
+    .overlay-screen.hidden {
+      display: none !important;
+    }
+
+    /* Editorial Vertical Poster Panel Card */
+    .poster-card {
+      position: relative;
+      width: 100%;
+      max-width: 490px;
+      background: linear-gradient(180deg, var(--ink) 0%, #0C1B24 55%, var(--teal-dark) 100%);
+      border: 1px solid var(--gold);
+      border-radius: 180px 180px 4px 4px;
+      padding: 40px 32px 26px;
+      text-align: center;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.82),
+        inset 0 0 0 5px var(--ink),
+        inset 0 0 0 6px rgba(198, 157, 75, 0.55);
+    }
+
+    .poster-card.rectangular {
+      border-radius: 4px;
+      padding: 26px 26px 24px;
+      max-width: 520px;
+    }
+
+    .poster-card.compact {
+      border-radius: 120px 120px 4px 4px;
+      padding: 32px 28px 24px;
+    }
+
+    /* Minimalist Sunburst Crest */
+    .sunburst-crest {
+      width: 112px;
+      height: 44px;
+      margin: -10px auto 12px;
+      border-radius: 112px 112px 0 0;
+      background: repeating-conic-gradient(
+        from 270deg at 50% 100%,
+        var(--crimson) 0deg 10deg,
+        var(--cream) 10deg 20deg
+      );
+      border: 1px solid var(--gold);
+      border-bottom: none;
+      position: relative;
+    }
+
+    .sunburst-crest::after {
+      content: "";
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 9px;
+      height: 9px;
+      background: var(--gold-bright);
+      border: 1px solid var(--ink);
+    }
+
+    .editorial-kicker {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .editorial-title {
+      font-size: clamp(1.75rem, 4.4vw, 2.45rem);
+      font-weight: 600;
+      color: var(--cream-light);
+      letter-spacing: 0.08em;
+      line-height: 1.08;
+      text-transform: uppercase;
+    }
+
+    .editorial-subtitle-italic {
+      font-style: italic;
+      font-size: 1.02rem;
+      font-weight: 400;
+      color: var(--gold);
+      letter-spacing: 0.06em;
+      margin-top: 4px;
+    }
+
+    .hairline-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 14px auto;
+      width: 78%;
+    }
+
+    .hairline-divider .line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(198, 157, 75, 0.85), transparent);
+    }
+
+    .hairline-divider .diamond {
+      width: 6px;
+      height: 6px;
+      border: 1px solid var(--gold-bright);
+      transform: rotate(45deg);
+    }
+
+    .editorial-body {
+      font-size: 1.02rem;
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--cream);
+      max-width: 400px;
+      margin: 0 auto 16px;
+    }
+
+    .editorial-body em {
+      font-style: italic;
+      color: var(--gold-bright);
+    }
+
+    /* Minimalist Hairline Action Button */
+    .deco-btn {
+      display: inline-block;
+      background: var(--crimson);
+      color: var(--cream-light);
+      font-family: 'Bodoni Moda', serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 12px 30px;
+      border: 1px solid var(--gold-bright);
+      border-radius: 2px;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 2px var(--ink), 0 8px 22px rgba(0, 0, 0, 0.55);
+      transition: background 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .deco-btn:hover {
+      background: var(--crimson-bright);
+      border-color: var(--cream-light);
+      transform: translateY(-1px);
+    }
+
+    .deco-btn:active {
+      transform: translateY(1px);
+    }
+
+    .deco-btn.teal {
+      background: var(--teal);
+    }
+
+    .deco-btn.teal:hover {
+      background: #356069;
+    }
+
+    /* Opening Illustrated Balance Card Canvas */
+    .guide-illustration-wrap {
+      margin: 10px auto 16px;
+      border: 1px solid var(--gold);
+      background: var(--ink);
+      padding: 4px;
+      box-shadow: inset 0 0 0 1px rgba(198, 157, 75, 0.35), 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    #guide-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 440 / 330;
+    }
+
+    /* Official December 18th Great Christmas Party Notice */
+    .party-notice-box {
+      margin: 12px auto 14px;
+      padding: 12px 16px;
+      background: rgba(8, 17, 26, 0.72);
+      border-top: 1px solid var(--gold);
+      border-bottom: 1px solid var(--gold);
+      position: relative;
+    }
+
+    /* Framed End-of-Game Gatsby Toast GIF */
+    .toast-gif-frame {
+      margin: 8px auto 12px;
+      max-width: 280px;
+      padding: 4px;
+      background: var(--ink-deep);
+      border: 1px solid var(--gold);
+      box-shadow: inset 0 0 0 1px rgba(198, 157, 75, 0.35), 0 8px 22px rgba(0, 0, 0, 0.65);
+    }
+
+    .toast-gif-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 1px;
+    }
+
+    .party-notice-text {
+      font-size: 0.98rem;
+      font-style: italic;
+      line-height: 1.42;
+      color: var(--cream-light);
+    }
+
+    .party-notice-kicker {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      margin-bottom: 4px;
+    }
+
+    /* Minimalist Leaderboard */
+    .leaderboard-box {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(198, 157, 75, 0.45);
+    }
+
+    .leaderboard-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+      letter-spacing: 0.12em;
+      padding: 3px 8px;
+      border-bottom: 1px solid rgba(198, 157, 75, 0.14);
+    }
+
+    .lb-row:last-child {
+      border-bottom: none;
+    }
+
+    .lb-rank {
+      color: var(--gold);
+      font-style: italic;
+      margin-right: 10px;
+    }
+
+    .lb-score {
+      color: var(--cream-light);
+      font-weight: 600;
+    }
+
+    /* Minimalist Editorial Metrics Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .stat-pill {
+      background: rgba(8, 17, 26, 0.65);
+      border: 1px solid rgba(198, 157, 75, 0.55);
+      padding: 8px 6px;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .stat-val {
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: var(--cream-light);
+      margin-top: 2px;
+    }
+
+    .name-entry-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .deco-input {
+      background: var(--ink-deep);
+      color: var(--cream-light);
+      border: 1px solid var(--gold);
+      padding: 7px 12px;
+      font-family: 'Bodoni Moda', serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.2em;
+      text-align: center;
+      width: 118px;
+      outline: none;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 540px) {
+      .poster-card {
+        padding: 32px 18px 20px;
+        border-radius: 130px 130px 4px 4px;
+      }
+      .poster-card.rectangular {
+        padding: 20px 14px 18px;
+      }
+      .editorial-body {
+        font-size: 0.95rem;
+      }
+      .deco-btn {
+        font-size: 0.84rem;
+        padding: 10px 22px;
+      }
+    }
+  </style>
+</head>
+<body tabindex="0">
+  <div class="vintage-grain"></div>
+  <div class="poster-frame-border"></div>
+
+  <!-- Top Minimalist Utility Controls -->
+  <div class="top-controls">
+    <button id="btn-sound" class="deco-icon-btn" title="Toggle 1920s Ragtime Jazz">
+      <span id="sound-icon">♪</span> <span id="sound-label">SOUND</span>
+    </button>
+    <button id="btn-back-menu" class="deco-icon-btn" title="Return to Title Card">
+      TITLE
+    </button>
+  </div>
+
+  <!-- Main p5.js Canvas Wrapper -->
+  <div id="game-wrapper">
+    <div id="canvas-container"></div>
+  </div>
+
+  <!-- 1. MINIMALIST TITLE SCREEN -->
+  <div id="screen-start" class="overlay-screen">
+    <div class="poster-card">
+      <div class="sunburst-crest"></div>
+      <div class="editorial-kicker">West Egg • MCMXXV</div>
+      <h1 class="editorial-title">The Gilded Tray</h1>
+      <div class="editorial-subtitle-italic">An Evening at Gatsby’s Soiree</div>
+      <div class="hairline-divider">
+        <span class="line"></span><span class="diamond"></span><span class="line"></span>
+      </div>
+      <p class="editorial-body">
+        Step into the white gloves of the estate’s head sommelier. Navigate the midnight salon, steady your pyramid of champagne coupes with the <em>Left &amp; Right</em> keys, and deliver it intact to the VIP table.
+      </p>
+
+      <div style="margin: 16px 0 6px;">
+        <button id="btn-enter-guide" class="deco-btn">ENTER THE SOIREE</button>
+      </div>
+
+      <div class="leaderboard-box">
+        <div class="leaderboard-title">West Egg Roll of Honor</div>
+        <div id="start-lb-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. OPENING BALANCE ILLUSTRATION SCREEN ("KEEP THE TRAY LEVEL") -->
+  <div id="screen-guide" class="overlay-screen hidden">
+    <div class="poster-card rectangular">
+      <div class="editorial-kicker">Sommelier’s Conduct</div>
+      <h2 class="editorial-title" style="font-size: clamp(1.35rem, 3.6vw, 1.85rem);">Keep the Tray Level</h2>
+      <div class="editorial-subtitle-italic">Balanced with ◄ &amp; ► Keys</div>
+
+      <div class="guide-illustration-wrap">
+        <canvas id="guide-canvas" width="440" height="330"></canvas>
+      </div>
+
+      <p class="editorial-body" style="font-size: 0.86rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-bright); margin: -6px auto 14px;">
+        Weave Through Walking Guests to the VIP Table
+      </p>
+
+      <button id="btn-begin-service" class="deco-btn">BEGIN SERVICE</button>
+    </div>
+  </div>
+
+  <!-- 3. ACT COMPLETE SCREEN -->
+  <div id="screen-act-complete" class="overlay-screen hidden">
+    <div class="poster-card compact">
+      <div class="sunburst-crest"></div>
+      <div class="editorial-kicker" id="act-complete-subtitle">Act I Splendidly Served</div>
+      <h2 class="editorial-title" id="act-complete-title" style="font-size: 1.75rem;">The Foyer Reception</h2>
+      <div class="hairline-divider">
+        <span class="line"></span><span class="diamond"></span><span class="line"></span>
+      </div>
+      <p class="editorial-body" id="act-complete-flavor">
+        Impeccable poise. The ensemble strikes up a brisker tempo as the gilded doors to the Grand Ballroom part.
+      </p>
+
+      <div class="stats-grid">
+        <div class="stat-pill">
+          <div class="stat-label">Coupes</div>
+          <div class="stat-val" id="stat-glasses">6 / 6</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Poise Bonus</div>
+          <div class="stat-val" id="stat-poise">+450</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Score</div>
+          <div class="stat-val" id="stat-total-act">1,250</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <button id="btn-next-act" class="deco-btn teal">NEXT ACT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. FINAL VICTORY / DEFEAT SCREEN WITH DECEMBER 18TH GREAT CHRISTMAS PARTY NOTICE -->
+  <div id="screen-gameover" class="overlay-screen hidden">
+    <div class="poster-card compact">
+      <div class="sunburst-crest"></div>
+      <div class="editorial-kicker" id="end-subtitle">The Soiree Concludes</div>
+      <h2 class="editorial-title" id="end-title" style="font-size: 1.75rem;">Toast of West Egg</h2>
+      <div class="hairline-divider">
+        <span class="line"></span><span class="diamond"></span><span class="line"></span>
+      </div>
+      <p class="editorial-body" id="end-message">
+        Congratulations — Toast of West Egg. You delivered every champagne pyramid with unmatched poise and elegance.
+      </p>
+
+      <!-- Framed Gatsby Champagne Toast GIF -->
+      <div class="toast-gif-frame" id="end-toast-gif-wrap">
+        <img
+          id="end-toast-gif"
+          src="https://media.giphy.com/media/g9582DNuQppxC/giphy.gif"
+          alt="Jay Gatsby raising a champagne glass"
+          onerror="this.onerror=null; this.src='https://media.tenor.com/5n5pA6d2G9IAAAAC/gatsby-cheers.gif';"
+        />
+      </div>
+
+      <!-- Official December 18th Great Christmas Party Notice -->
+      <div class="party-notice-box">
+        <div class="party-notice-kicker">Official Soiree Invitation</div>
+        <div class="party-notice-text" id="party-notice-text">
+          Please remember that the Great Christmas Party takes place on December 18th — we look forward to celebrating with you.
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-pill">
+          <div class="stat-label">Acts</div>
+          <div class="stat-val" id="end-acts">3 / 3</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Poise</div>
+          <div class="stat-val" id="end-poise">94%</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Final Score</div>
+          <div class="stat-val" id="end-score">3,850</div>
+        </div>
+      </div>
+
+      <div class="name-entry-row" id="save-score-row">
+        <input type="text" id="player-name-input" class="deco-input" maxlength="3" placeholder="VIP" value="JBG" />
+        <button id="btn-save-score" class="deco-btn" style="padding: 7px 16px; font-size: 0.78rem;">RECORD</button>
+      </div>
+
+      <div class="leaderboard-box" style="margin-bottom: 14px;">
+        <div class="leaderboard-title">West Egg Roll of Honor</div>
+        <div id="end-lb-list"></div>
+      </div>
+
+      <button id="btn-restart-game" class="deco-btn">RETRY ACT</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BULLETPROOF KEYBOARD + POINTER INPUT & IFRAME FOCUS MANAGER
+    // =========================================================================
+    const keys = {
+      left: false,
+      right: false
+    };
+
+    const pointerHold = {
+      left: false,
+      right: false
+    };
+
+    // Hitboxes for the interactive bottom-left and bottom-right [ ◄ ] / [ ► ] keycaps
+    const hudKeyHitboxes = {
+      left: { x: 0, y: 0, w: 0, h: 0 },
+      right: { x: 0, y: 0, w: 0, h: 0 }
+    };
+
+    let p5CanvasEl = null;
+
+    function focusGameCanvas() {
+      try {
+        window.focus();
+        if (document.body) {
+          document.body.focus({ preventScroll: true });
+        }
+        if (p5CanvasEl) {
+          p5CanvasEl.setAttribute('tabindex', '0');
+          p5CanvasEl.focus({ preventScroll: true });
+        }
+      } catch (err) {}
+    }
+
+    function isLeftKeyEvent(e) {
+      return (
+        e.key === 'ArrowLeft' ||
+        e.key === 'Left' ||
+        e.code === 'ArrowLeft' ||
+        e.key === 'a' ||
+        e.key === 'A' ||
+        e.code === 'KeyA' ||
+        e.keyCode === 37 ||
+        e.keyCode === 65
+      );
+    }
+
+    function isRightKeyEvent(e) {
+      return (
+        e.key === 'ArrowRight' ||
+        e.key === 'Right' ||
+        e.code === 'ArrowRight' ||
+        e.key === 'd' ||
+        e.key === 'D' ||
+        e.code === 'KeyD' ||
+        e.keyCode === 39 ||
+        e.keyCode === 68
+      );
+    }
+
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+          return;
+        }
+        if (isLeftKeyEvent(e)) {
+          keys.left = true;
+          e.preventDefault();
+        } else if (isRightKeyEvent(e)) {
+          keys.right = true;
+          e.preventDefault();
+        } else if (
+          e.code === 'Space' ||
+          e.code === 'ArrowUp' ||
+          e.code === 'ArrowDown' ||
+          [' ', 'ArrowUp', 'ArrowDown'].includes(e.key) ||
+          [32, 38, 40].includes(e.keyCode)
+        ) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+
+    window.addEventListener(
+      'keyup',
+      (e) => {
+        if (isLeftKeyEvent(e)) {
+          keys.left = false;
+        } else if (isRightKeyEvent(e)) {
+          keys.right = false;
+        }
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('load', () => {
+      focusGameCanvas();
+      renderGuideIllustration();
+    });
+
+    window.addEventListener('pointerdown', (e) => {
+      if (e.target && e.target.tagName !== 'INPUT') {
+        focusGameCanvas();
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      keys.left = false;
+      keys.right = false;
+      pointerHold.left = false;
+      pointerHold.right = false;
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        keys.left = false;
+        keys.right = false;
+        pointerHold.left = false;
+        pointerHold.right = false;
+      }
+    });
+
+    // =========================================================================
+    // 2. OPENING BALANCE ILLUSTRATION RENDERER ("KEEP THE TRAY LEVEL")
+    //    Styled directly after the user's waiter-and-pyramid guide artwork
+    // =========================================================================
+    function renderGuideIllustration() {
+      const canvas = document.getElementById('guide-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Deep midnight ink & slate-teal gradient backdrop
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#08111A');
+      bgGrad.addColorStop(0.65, '#132730');
+      bgGrad.addColorStop(1, '#08111A');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle diagonal architectural light shafts (inspired by nocturnal Paris poster)
+      ctx.save();
+      const shaftGrad = ctx.createLinearGradient(W * 0.5, 0, W * 0.5, H * 0.85);
+      shaftGrad.addColorStop(0, 'rgba(236, 208, 136, 0.16)');
+      shaftGrad.addColorStop(1, 'rgba(236, 208, 136, 0.0)');
+      ctx.fillStyle = shaftGrad;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.42, 0);
+      ctx.lineTo(W * 0.58, 0);
+      ctx.lineTo(W * 0.85, H);
+      ctx.lineTo(W * 0.15, H);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Corner Art Deco Sunburst Fans
+      drawGuideCornerFan(ctx, 0, 0, 74, 0, Math.PI * 0.5);
+      drawGuideCornerFan(ctx, W, 0, 74, Math.PI * 0.5, Math.PI);
+
+      // Central Arched Window Frame
+      ctx.save();
+      ctx.strokeStyle = '#C69D4B';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(W * 0.5, H * 0.42, 108, Math.PI, 0, false);
+      ctx.lineTo(W * 0.5 + 108, H * 0.78);
+      ctx.lineTo(W * 0.5 - 108, H * 0.78);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(41, 75, 82, 0.34)';
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner hairline arch
+      ctx.strokeStyle = 'rgba(236, 208, 136, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(W * 0.5, H * 0.42, 100, Math.PI, 0, false);
+      ctx.stroke();
+      ctx.restore();
+
+      // Hanging Golden Art Deco Lanterns
+      [84, W - 84].forEach((lx, idx) => {
+        ctx.strokeStyle = '#C69D4B';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lx, 54);
+        ctx.lineTo(lx, 96);
+        ctx.stroke();
+
+        ctx.fillStyle = idx === 0 ? '#ECD088' : '#6E1E21';
+        ctx.beginPath();
+        ctx.arc(lx, 103, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Stylized Flapper & Tuxedo Silhouettes in Background
+      drawGuideSilhouetteGuest(ctx, 42, 232, false);
+      drawGuideSilhouetteGuest(ctx, W - 42, 232, true);
+
+      // Waiter Torso & White-Gloved Supporting Hand
+      ctx.save();
+      // White dress shirt V
+      ctx.fillStyle = '#F5EDE0';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5 - 32, 212);
+      ctx.lineTo(W * 0.5 + 32, 212);
+      ctx.lineTo(W * 0.5 + 48, H);
+      ctx.lineTo(W * 0.5 - 48, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Midnight tuxedo waistcoat
+      ctx.fillStyle = '#08111A';
+      ctx.strokeStyle = '#C69D4B';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5 - 36, 214);
+      ctx.lineTo(W * 0.5, 246);
+      ctx.lineTo(W * 0.5 + 36, 214);
+      ctx.lineTo(W * 0.5 + 46, H);
+      ctx.lineTo(W * 0.5 - 46, H);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // White-gloved hand supporting the tray underside
+      ctx.fillStyle = '#F5EDE0';
+      ctx.strokeStyle = '#C69D4B';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(W * 0.5 - 4, 215, 28, 11, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Golden Serving Tray
+      const trayY = 200;
+      ctx.save();
+      const trayGrad = ctx.createLinearGradient(W * 0.5 - 125, trayY, W * 0.5 + 125, trayY);
+      trayGrad.addColorStop(0, '#9E7730');
+      trayGrad.addColorStop(0.5, '#ECD088');
+      trayGrad.addColorStop(1, '#9E7730');
+      ctx.fillStyle = trayGrad;
+      ctx.strokeStyle = '#F5EDE0';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5 - 126, trayY - 4);
+      ctx.lineTo(W * 0.5 + 126, trayY - 4);
+      ctx.lineTo(W * 0.5 + 112, trayY + 6);
+      ctx.lineTo(W * 0.5 - 112, trayY + 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 4-Tier Champagne Coupe Pyramid (4 - 3 - 2 - 1)
+      const rows = [4, 3, 2, 1];
+      const glassW = 36;
+      const glassH = 31;
+      rows.forEach((count, rIdx) => {
+        for (let c = 0; c < count; c++) {
+          const offset = c - (count - 1) / 2;
+          const gx = W * 0.5 + offset * (glassW * 1.04);
+          const gy = trayY - 4 - rIdx * (glassH - 2);
+          drawGuideCoupe(ctx, gx, gy, glassW, glassH);
+        }
+      });
+
+      // Curved Golden Balance Arcs & Recovery Arrows around Pyramid
+      ctx.save();
+      ctx.strokeStyle = '#ECD088';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(W * 0.5, 165, 118, Math.PI * 1.12, Math.PI * 1.44, false);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(W * 0.5, 165, 118, Math.PI * 1.56, Math.PI * 1.88, false);
+      ctx.stroke();
+
+      // Left & Right Recovery Arrow Curves
+      ctx.strokeStyle = '#C69D4B';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(74, 232);
+      ctx.quadraticCurveTo(72, 208, 94, 198);
+      ctx.stroke();
+      drawArrowHead(ctx, 94, 198, -0.45);
+
+      ctx.beginPath();
+      ctx.moveTo(W - 74, 232);
+      ctx.quadraticCurveTo(W - 72, 208, W - 94, 198);
+      ctx.stroke();
+      drawArrowHead(ctx, W - 94, 198, Math.PI + 0.45);
+      ctx.restore();
+
+      // Bodoni Callout Labels ("STEER ◄ TO RECOVER" & "STEER ► TO BALANCE")
+      ctx.save();
+      ctx.fillStyle = '#E8DCC6';
+      ctx.font = '600 11px "Bodoni Moda", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('STEER ◄', 54, 234);
+      ctx.font = '400 9.5px "Bodoni Moda", Georgia, serif';
+      ctx.fillStyle = '#ECD088';
+      ctx.fillText('TO RECOVER', 54, 247);
+
+      ctx.fillStyle = '#E8DCC6';
+      ctx.font = '600 11px "Bodoni Moda", Georgia, serif';
+      ctx.fillText('STEER ►', W - 54, 234);
+      ctx.font = '400 9.5px "Bodoni Moda", Georgia, serif';
+      ctx.fillStyle = '#ECD088';
+      ctx.fillText('TO BALANCE', W - 54, 247);
+      ctx.restore();
+
+      // Interactive Golden Keycaps at bottom corners of the guide illustration
+      drawGuideKeycapWithHand(ctx, 56, 286, '◄', true);
+      drawGuideKeycapWithHand(ctx, W - 56, 286, '►', false);
+
+      // Bold Callout Caption inside the Illustrated Guide Card
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 17, 26, 0.82)';
+      ctx.fillRect(0, 12, W, 22);
+      ctx.fillStyle = '#ECD088';
+      ctx.font = '600 10.5px "Bodoni Moda", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('WEAVE THROUGH WALKING GUESTS TO THE VIP TABLE', W * 0.5, 23);
+      ctx.restore();
+
+      // Subtle lithograph grain over the mini-canvas
+      ctx.fillStyle = 'rgba(232, 220, 198, 0.04)';
+      for (let i = 0; i < 420; i++) {
+        ctx.fillRect(Math.random() * W, Math.random() * H, 1.2, 1.2);
+      }
+    }
+
+    function drawGuideCornerFan(ctx, cx, cy, r, startAng, endAng) {
+      ctx.save();
+      const rays = 8;
+      for (let i = 0; i < rays; i++) {
+        const a1 = startAng + ((endAng - startAng) * i) / rays;
+        const a2 = startAng + ((endAng - startAng) * (i + 1)) / rays;
+        ctx.fillStyle = i % 2 === 0 ? '#6E1E21' : '#294B52';
+        ctx.strokeStyle = '#C69D4B';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, a1, a2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawGuideSilhouetteGuest(ctx, x, footY, isGent) {
+      ctx.save();
+      ctx.translate(x, footY);
+      ctx.fillStyle = isGent ? '#0B1722' : '#1E3A40';
+      ctx.strokeStyle = 'rgba(198, 157, 75, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(-9, -68);
+      ctx.lineTo(9, -68);
+      ctx.lineTo(12, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, -79, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawGuideCoupe(ctx, x, baseY, w, h) {
+      ctx.save();
+      ctx.translate(x, baseY);
+      ctx.strokeStyle = '#F5EDE0';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.24, 0);
+      ctx.lineTo(w * 0.24, 0);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -h * 0.45);
+      ctx.stroke();
+
+      // Bowl
+      ctx.fillStyle = 'rgba(245, 237, 224, 0.16)';
+      ctx.beginPath();
+      ctx.arc(0, -h, w * 0.48, 0, Math.PI, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Golden Champagne
+      ctx.fillStyle = 'rgba(236, 208, 136, 0.85)';
+      ctx.beginPath();
+      ctx.arc(0, -h + 3, w * 0.41, 0, Math.PI, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawArrowHead(ctx, x, y, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = '#ECD088';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-7, -3.5);
+      ctx.lineTo(-7, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGuideKeycapWithHand(ctx, cx, cy, symbol, isLeft) {
+      ctx.save();
+      // Outer gold frame
+      ctx.fillStyle = '#08111A';
+      ctx.strokeStyle = '#ECD088';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(cx - 21, cy - 21, 42, 42);
+      ctx.strokeRect(cx - 21, cy - 21, 42, 42);
+
+      // Inner crimson plate
+      ctx.fillStyle = '#6E1E21';
+      ctx.strokeStyle = '#C69D4B';
+      ctx.lineWidth = 1;
+      ctx.fillRect(cx - 16, cy - 16, 32, 32);
+      ctx.strokeRect(cx - 16, cy - 16, 32, 32);
+
+      // Symbol
+      ctx.fillStyle = '#F5EDE0';
+      ctx.font = '600 15px "Bodoni Moda", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(symbol, cx, cy + 1);
+
+      // Stylized golden-gloved pointing finger approaching keycap
+      const handDir = isLeft ? -1 : 1;
+      ctx.fillStyle = '#ECD088';
+      ctx.strokeStyle = '#08111A';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(cx + handDir * 24, cy + 26, 13, 18, handDir * -0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Index finger pointing onto keycap
+      ctx.beginPath();
+      ctx.roundRect(cx + handDir * 6 - 4, cy + 2, 8, 22, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 3. PROCEDURAL 1920s RAGTIME JAZZ & GLASS FOLEY AUDIO ENGINE (Web Audio API)
+    // =========================================================================
+    class GatsbyAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.musicTimer = null;
+        this.step = 0;
+        this.chords = [
+          [261.63, 329.63, 392.00, 440.00], // C6
+          [220.00, 277.18, 329.63, 392.00], // A7
+          [293.66, 369.99, 440.00, 523.25], // D9
+          [196.00, 246.94, 293.66, 349.23]  // G7
+        ];
+        this.bassLine = [130.81, 164.81, 110.00, 138.59, 146.83, 185.00, 98.00, 123.47];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        const icon = document.getElementById('sound-icon');
+        const label = document.getElementById('sound-label');
+        if (this.muted) {
+          icon.textContent = '✕';
+          label.textContent = 'MUTED';
+          this.stopMusic();
+        } else {
+          icon.textContent = '♪';
+          label.textContent = 'SOUND';
+          this.init();
+          if (gameState === 'PLAYING') this.startMusic();
+        }
+        focusGameCanvas();
+      }
+
+      startMusic() {
+        if (this.muted) return;
+        this.init();
+        if (this.musicTimer) return;
+        this.musicTimer = setInterval(() => {
+          if (this.muted || gameState !== 'PLAYING') return;
+          this.playRagtimeBeat();
+        }, 290);
+      }
+
+      stopMusic() {
+        if (this.musicTimer) {
+          clearInterval(this.musicTimer);
+          this.musicTimer = null;
+        }
+      }
+
+      playRagtimeBeat() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const beat = this.step % 8;
+        const chordIdx = Math.floor(beat / 2);
+
+        if (beat % 2 === 0) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(this.bassLine[beat], now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        } else {
+          const chord = this.chords[chordIdx];
+          chord.forEach((freq) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.018, now);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.19);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.2);
+          });
+        }
+        this.step++;
+      }
+
+      playClink(intensity = 1) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [2480, 3720].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f + random(-80, 80), now);
+          gain.gain.setValueAtTime(0.025 * intensity, now);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.15 + idx * 0.05);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        });
+      }
+
+      playWindWhoosh() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(175, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.28);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.65);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.032, now + 0.22);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.68);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.7);
+      }
+
+      playShatter() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        for (let i = 0; i < 6; i++) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(1650 + i * 510 + random(-140, 140), now + i * 0.02);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.28 + i * 0.02);
+          gain.gain.setValueAtTime(0.048, now + i * 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.32 + i * 0.02);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.02);
+          osc.stop(now + 0.34 + i * 0.02);
+        }
+      }
+
+      playFanfare() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((n, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n, now + i * 0.09);
+          gain.gain.setValueAtTime(0.05, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.44);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.45);
+        });
+      }
+    }
+
+    const audio = new GatsbyAudioEngine();
+
+    // =========================================================================
+    // 4. EDITORIAL ART DECO PALETTE & 3-ACT ESCALATING PROGRESSION
+    // =========================================================================
+    const PALETTE = {
+      ink: [8, 17, 26],
+      inkDeep: [4, 9, 14],
+      teal: [41, 75, 82],
+      tealDark: [26, 50, 56],
+      crimson: [110, 30, 33],
+      crimsonBright: [158, 43, 47],
+      cream: [232, 220, 198],
+      creamLight: [245, 237, 224],
+      gold: [198, 157, 75],
+      goldBright: [236, 208, 136],
+      champagne: [242, 214, 140]
+    };
+
+    const LEVELS = [
+      {
+        actLabel: 'ACT I',
+        title: 'The Foyer Reception',
+        subtitle: 'Act I Splendidly Served',
+        flavor: 'Impeccable poise. The ensemble strikes up a brisker tempo as the gilded doors to the Grand Ballroom part.',
+        pyramidRows: [3, 2, 1], // 6 champagne coupes
+        corridorLength: 1750,
+        guestCount: 8,
+        coupleCount: 0,
+        guestSpeedMult: 0.55,
+        windEnabled: false,
+        windStrength: 0,
+        gravityFactor: 0.0034,
+        selfCenterFactor: 0.011,
+        dampingFactor: 0.87,
+        criticalAngle: 0.78,
+        sensitivity: 0.72,
+        baseSpeed: 2.6
+      },
+      {
+        actLabel: 'ACT II',
+        title: 'The Grand Ballroom',
+        subtitle: 'Act II Masterfully Navigated',
+        flavor: 'You glided past every Charleston couple with velvet grace. Only the Midnight VIP Terrace remains.',
+        pyramidRows: [4, 3, 2, 1], // 10 champagne coupes
+        corridorLength: 2150,
+        guestCount: 12,
+        coupleCount: 2,
+        guestSpeedMult: 0.78,
+        windEnabled: true,
+        windStrength: 0.0014,
+        gravityFactor: 0.0048,
+        selfCenterFactor: 0.0075,
+        dampingFactor: 0.885,
+        criticalAngle: 0.68,
+        sensitivity: 0.88,
+        baseSpeed: 3.0
+      },
+      {
+        actLabel: 'ACT III',
+        title: 'Midnight VIP Terrace',
+        subtitle: 'Act III Triumphant Delivery',
+        flavor: 'Through sweeping harbor breezes and a crowded VIP terrace, you placed the golden pyramid squarely on Gatsby’s table.',
+        pyramidRows: [4, 3, 2, 1], // 10 champagne coupes
+        corridorLength: 2550,
+        guestCount: 16,
+        coupleCount: 4,
+        guestSpeedMult: 1.0,
+        windEnabled: true,
+        windStrength: 0.0026,
+        gravityFactor: 0.0060,
+        selfCenterFactor: 0.0055,
+        dampingFactor: 0.895,
+        criticalAngle: 0.60,
+        sensitivity: 1.0,
+        baseSpeed: 3.4
+      }
+    ];
+
+    // =========================================================================
+    // 5. GAME STATE, ENTITIES & CACHED LITHOGRAPH GRAIN BUFFER
+    // =========================================================================
+    let gameState = 'START'; // START | GUIDE | PLAYING | ACT_COMPLETE | GAME_OVER
+    let currentLevelIdx = 0;
+    let totalScore = 0;
+    let levelStartTime = 0;
+    let lastVictory = false;
+    let grainLayer = null;
+
+    // Waiter & Corridor Navigation
+    let waiterX = 0;
+    let waiterVx = 0;
+    let walkSpeed = 3.65;
+    let distanceTraveled = 0;
+    let lastDistanceScoreStep = 0;
+    let walkBobPhase = 0;
+    let horizonY = 0;
+    let screenShake = 0;
+
+    // Tray & Champagne Pyramid Balance Physics
+    let trayAngle = 0;
+    let trayAngVel = 0;
+    let currentCriticalAngle = 0.56;
+    let glasses = [];
+    let intactCount = 0;
+    let totalGlassesInLevel = 6;
+    let poiseAccum = 0;
+    let poiseSamples = 0;
+    let steadyStreakFrames = 0;
+    let clinkCooldown = 0;
+
+    // Wind Gust System
+    let windForce = 0;
+    let windTimer = 0;
+    let windRibbons = [];
+
+    // Party Guests & Visual Particles
+    let guests = [];
+    let particles = [];
+    let floatingTexts = [];
+    let ambientBubbles = [];
+
+    // =========================================================================
+    // 6. PERSISTENT 1920s VIP ROLL OF HONOR (LOCAL STORAGE)
+    // =========================================================================
+    const LB_STORAGE_KEY = 'gilded_tray_1925_bodoni_lb_v1';
+
+    function loadLeaderboard() {
+      try {
+        const raw = localStorage.getItem(LB_STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return [
+        { name: 'JBG', score: 4450 },
+        { name: 'NRC', score: 3680 },
+        { name: 'DFB', score: 2950 },
+        { name: 'JRB', score: 2240 }
+      ];
+    }
+
+    function saveScoreToLeaderboard(name, score) {
+      const cleanName = (name || 'VIP').trim().toUpperCase().slice(0, 3) || 'VIP';
+      const list = loadLeaderboard();
+      list.push({ name: cleanName, score: Math.round(score) });
+      list.sort((a, b) => b.score - a.score);
+      const top5 = list.slice(0, 5);
+      try {
+        localStorage.setItem(LB_STORAGE_KEY, JSON.stringify(top5));
+      } catch (e) {}
+      renderLeaderboards();
+    }
+
+    function renderLeaderboards() {
+      const list = loadLeaderboard();
+      ['start-lb-list', 'end-lb-list'].forEach((elId) => {
+        const container = document.getElementById(elId);
+        if (!container) return;
+        container.innerHTML = list
+          .map(
+            (item, idx) => `
+            <div class="lb-row">
+              <span><span class="lb-rank">0${idx + 1}</span>${item.name}</span>
+              <span class="lb-score">${item.score.toLocaleString()}</span>
+            </div>`
+          )
+          .join('');
+      });
+    }
+
+    // =========================================================================
+    // 7. P5.JS SETUP, GRAIN GENERATOR & POINTER FALLBACK HANDLERS
+    // =========================================================================
+    function buildCachedGrainBuffer() {
+      const size = 240;
+      grainLayer = createGraphics(size, size);
+      grainLayer.clear();
+      grainLayer.noStroke();
+      for (let i = 0; i < 1600; i++) {
+        const gx = random(size);
+        const gy = random(size);
+        const isLight = random() > 0.45;
+        grainLayer.fill(isLight ? 245 : 4, isLight ? 237 : 9, isLight ? 224 : 14, random(8, 22));
+        grainLayer.rect(gx, gy, 1.3, 1.3);
+      }
+    }
+
+    function setup() {
+      const container = document.getElementById('canvas-container');
+      const cnv = createCanvas(container.clientWidth || windowWidth, container.clientHeight || windowHeight);
+      cnv.parent('canvas-container');
+      p5CanvasEl = cnv.elt;
+      p5CanvasEl.setAttribute('tabindex', '0');
+      focusGameCanvas();
+
+      horizonY = height * 0.36;
+      buildCachedGrainBuffer();
+
+      for (let i = 0; i < 32; i++) {
+        ambientBubbles.push({
+          x: random(width),
+          y: random(height),
+          r: random(1.2, 3.2),
+          spd: random(0.35, 1.1)
+        });
+      }
+
+      renderLeaderboards();
+    }
+
+    function windowResized() {
+      const container = document.getElementById('canvas-container');
+      resizeCanvas(container.clientWidth || windowWidth, container.clientHeight || windowHeight);
+      horizonY = height * 0.36;
+    }
+
+    function isPointInBox(px, py, box) {
+      return px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h;
+    }
+
+    function handleCanvasPress(px, py) {
+      focusGameCanvas();
+      audio.init();
+      if (gameState !== 'PLAYING') return;
+
+      if (isPointInBox(px, py, hudKeyHitboxes.left)) {
+        pointerHold.left = true;
+      } else if (isPointInBox(px, py, hudKeyHitboxes.right)) {
+        pointerHold.right = true;
+      }
+    }
+
+    function mousePressed() {
+      handleCanvasPress(mouseX, mouseY);
+    }
+
+    function mouseReleased() {
+      pointerHold.left = false;
+      pointerHold.right = false;
+    }
+
+    function touchStarted() {
+      if (touches && touches.length > 0) {
+        handleCanvasPress(touches[0].x, touches[0].y);
+      } else {
+        handleCanvasPress(mouseX, mouseY);
+      }
+    }
+
+    function touchEnded() {
+      pointerHold.left = false;
+      pointerHold.right = false;
+    }
+
+    // =========================================================================
+    // 8. LEVEL INITIALIZATION & CHAMPAGNE PYRAMID BUILDER
+    // =========================================================================
+    function startNewGame() {
+      currentLevelIdx = 0;
+      totalScore = 0;
+      startLevel(0);
+    }
+
+    function startLevel(idx) {
+      currentLevelIdx = idx;
+      const lvl = LEVELS[currentLevelIdx];
+
+      keys.left = false;
+      keys.right = false;
+      pointerHold.left = false;
+      pointerHold.right = false;
+
+      waiterX = 0;
+      waiterVx = 0;
+      distanceTraveled = 0;
+      lastDistanceScoreStep = 0;
+      walkSpeed = lvl.baseSpeed;
+      walkBobPhase = 0;
+      screenShake = 0;
+
+      trayAngle = 0;
+      trayAngVel = 0;
+      currentCriticalAngle = lvl.criticalAngle;
+      poiseAccum = 0;
+      poiseSamples = 0;
+      steadyStreakFrames = 0;
+      windForce = 0;
+      windTimer = currentLevelIdx === 0 ? 195 : currentLevelIdx === 1 ? 150 : 115;
+
+      particles = [];
+      floatingTexts = [];
+      windRibbons = [];
+
+      buildChampagnePyramid(lvl.pyramidRows);
+      spawnPartyGuests(lvl);
+
+      levelStartTime = millis();
+      gameState = 'PLAYING';
+      hideAllScreens();
+      focusGameCanvas();
+      audio.startMusic();
+    }
+
+    function buildChampagnePyramid(rows) {
+      glasses = [];
+      let idCounter = 0;
+      rows.forEach((count, rowIdx) => {
+        for (let colIdx = 0; colIdx < count; colIdx++) {
+          const offsetFromCenter = colIdx - (count - 1) / 2;
+          glasses.push({
+            id: idCounter++,
+            row: rowIdx,
+            col: colIdx,
+            offsetX: offsetFromCenter,
+            wobblePhase: random(TWO_PI),
+            intact: true,
+            falling: false,
+            fallX: 0,
+            fallY: 0,
+            fallVx: 0,
+            fallVy: 0,
+            fallRot: 0
+          });
+        }
+      });
+      totalGlassesInLevel = glasses.length;
+      intactCount = glasses.length;
+    }
+
+    function spawnPartyGuests(lvl) {
+      guests = [];
+      const minZ = 340;
+      const maxZ = lvl.corridorLength - 240;
+      const spacing = (maxZ - minZ) / lvl.guestCount;
+
+      const coupleIndices = new Set();
+      for (let c = 0; c < lvl.coupleCount; c++) {
+        const idx = Math.min(
+          lvl.guestCount - 1,
+          Math.floor(((c + 0.5) / lvl.coupleCount) * lvl.guestCount)
+        );
+        coupleIndices.add(idx);
+      }
+
+      for (let i = 0; i < lvl.guestCount; i++) {
+        const zPos = minZ + i * spacing + random(-28, 28);
+        const isCouple = coupleIndices.has(i);
+        const attireType = i % 3;
+        guests.push({
+          z: zPos,
+          baseX: random(-0.74, 0.74),
+          x: 0,
+          swayAmp: isCouple ? random(0.24, 0.36) : random(0.08, 0.16) * lvl.guestSpeedMult,
+          swayFreq: (isCouple ? random(0.025, 0.036) : random(0.013, 0.022)) * lvl.guestSpeedMult,
+          phase: random(TWO_PI),
+          isCouple,
+          attireType,
+          heightScale: random(0.95, 1.06),
+          bumpedCooldown: 0,
+          nearMissAwarded: false
+        });
+      }
+    }
+
+    function hideAllScreens() {
+      document.getElementById('screen-start').classList.add('hidden');
+      document.getElementById('screen-guide').classList.add('hidden');
+      document.getElementById('screen-act-complete').classList.add('hidden');
+      document.getElementById('screen-gameover').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. MAIN P5 DRAW LOOP & MINIMALIST EDITORIAL ART DECO ARCHITECTURE
+    // =========================================================================
+    function draw() {
+      background(PALETTE.inkDeep);
+
+      for (const b of ambientBubbles) {
+        b.y -= b.spd;
+        if (b.y < -10) {
+          b.y = height + 10;
+          b.x = random(width);
+        }
+      }
+
+      if (gameState === 'PLAYING') {
+        updateGameplayPhysics();
+      }
+
+      push();
+      if (screenShake > 0.1) {
+        translate(random(-screenShake, screenShake), random(-screenShake * 0.6, screenShake * 0.6));
+        screenShake *= 0.84;
+      }
+
+      drawEditorialBallroomEnvironment();
+
+      if (gameState === 'PLAYING') {
+        renderPartyGuests();
+        updateAndDrawWindRibbons();
+        drawWaiterTrayAndPyramid();
+        updateAndDrawParticles();
+      } else {
+        drawAmbientShowcase();
+      }
+      pop();
+
+      if (gameState === 'PLAYING') {
+        drawMinimalistTopHUD();
+        drawMinimalistArchwayTracker();
+        drawMinimalistBottomKeycaps();
+      }
+
+      // Apply subtle cached lithograph paper grain across the entire canvas
+      drawTiledCanvasGrain();
+    }
+
+    function drawTiledCanvasGrain() {
+      if (!grainLayer) return;
+      const step = grainLayer.width;
+      for (let gx = 0; gx < width; gx += step) {
+        for (let gy = 0; gy < height; gy += step) {
+          image(grainLayer, gx, gy);
+        }
+      }
+    }
+
+    function drawAmbientShowcase() {
+      noStroke();
+      fill(236, 208, 136, 65);
+      for (const b of ambientBubbles) {
+        circle(b.x, b.y, b.r);
+      }
+    }
+
+    function drawEditorialBallroomEnvironment() {
+      const lvl = LEVELS[currentLevelIdx];
+      const progress = constrain(distanceTraveled / lvl.corridorLength, 0, 1);
+      const vpX = width * 0.5 - waiterX * 65;
+
+      // 1. Deep Midnight Ink Sky / Ceiling with Slate-Teal Horizon Glow
+      fill(PALETTE.ink);
+      noStroke();
+      rect(0, 0, width, horizonY);
+
+      // Dramatic diagonal Art Deco spotlight shafts (inspired by nocturnal Paris poster)
+      drawDiagonalSpotlightShafts(vpX);
+
+      // Minimalist Hanging Gold Pendulum Lines
+      drawHangingOrnaments(vpX);
+
+      // 2. Side Perspective Slate-Teal & Midnight Architectural Walls
+      fill(PALETTE.tealDark);
+      stroke(198, 157, 75, 130);
+      strokeWeight(1.2);
+      beginShape();
+      vertex(0, 0);
+      vertex(vpX - width * 0.16, horizonY);
+      vertex(vpX - width * 0.16, horizonY + height * 0.04);
+      vertex(0, height * 0.72);
+      endShape(CLOSE);
+
+      beginShape();
+      vertex(width, 0);
+      vertex(vpX + width * 0.16, horizonY);
+      vertex(vpX + width * 0.16, horizonY + height * 0.04);
+      vertex(width, height * 0.72);
+      endShape(CLOSE);
+
+      // Tall Minimalist Colonnade Arches
+      drawPerspectiveWallArches(vpX);
+
+      // 3. Perspective Ballroom Floor & Central Oxblood Carpet Runner
+      fill(PALETTE.inkDeep);
+      noStroke();
+      rect(0, horizonY, width, height - horizonY);
+
+      const floorLeftBot = width * 0.08 - waiterX * 90;
+      const floorRightBot = width * 0.92 - waiterX * 90;
+      const floorLeftTop = vpX - width * 0.14;
+      const floorRightTop = vpX + width * 0.14;
+
+      fill(PALETTE.crimson);
+      stroke(PALETTE.gold);
+      strokeWeight(1.5);
+      beginShape();
+      vertex(floorLeftTop, horizonY);
+      vertex(floorRightTop, horizonY);
+      vertex(floorRightBot, height);
+      vertex(floorLeftBot, height);
+      endShape(CLOSE);
+
+      // Subtle Gilded Hairline Lanes & Softly Lit Waiter Path
+      drawGildedFloorLanesAndCorridor(floorLeftTop, floorRightTop, floorLeftBot, floorRightBot);
+
+      // Opening Gilded Floor Plaque on the first stretch of each act
+      if (gameState === 'PLAYING' && distanceTraveled < 460) {
+        drawOpeningFloorObjectivePlaque(vpX, floorLeftTop, floorRightTop, floorLeftBot, floorRightBot);
+      }
+
+      // Open Safe-Gap Art Deco Chevron Corridor pointing around the nearest guest ahead
+      if (gameState === 'PLAYING') {
+        drawSafeGapChevronGuide(floorLeftTop, floorRightTop, floorLeftBot, floorRightBot);
+      }
+
+      // 4. Grand Sunburst VIP Archway & Stepped Teal/Gold Dais
+      drawGrandSunburstArchway(vpX, progress);
+
+      // 5. Minimalist Corner Sunburst Fans
+      drawForegroundCornerFans();
+    }
+
+    function drawDiagonalSpotlightShafts(vpX) {
+      noStroke();
+      fill(236, 208, 136, 16);
+      beginShape();
+      vertex(vpX - width * 0.06, 0);
+      vertex(vpX + width * 0.06, 0);
+      vertex(vpX + width * 0.34, horizonY);
+      vertex(vpX - width * 0.34, horizonY);
+      endShape(CLOSE);
+
+      fill(41, 75, 82, 28);
+      beginShape();
+      vertex(0, horizonY * 0.15);
+      vertex(vpX - width * 0.14, horizonY);
+      vertex(0, horizonY);
+      endShape(CLOSE);
+
+      beginShape();
+      vertex(width, horizonY * 0.15);
+      vertex(vpX + width * 0.14, horizonY);
+      vertex(width, horizonY);
+      endShape(CLOSE);
+    }
+
+    function drawGildedFloorLanesAndCorridor(topL, topR, botL, botR) {
+      const normWaiter = (waiterX + 0.9) / 1.8;
+      const laneHalfNorm = 0.08;
+      const wTopL = lerp(topL, topR, constrain(normWaiter - laneHalfNorm, 0, 1));
+      const wTopR = lerp(topL, topR, constrain(normWaiter + laneHalfNorm, 0, 1));
+      const wBotL = lerp(botL, botR, constrain(normWaiter - laneHalfNorm, 0, 1));
+      const wBotR = lerp(botL, botR, constrain(normWaiter + laneHalfNorm, 0, 1));
+
+      noStroke();
+      fill(236, 208, 136, 24);
+      beginShape();
+      vertex(wTopL, horizonY);
+      vertex(wTopR, horizonY);
+      vertex(wBotR, height);
+      vertex(wBotL, height);
+      endShape(CLOSE);
+
+      const laneFractions = [0.22, 0.36, 0.5, 0.64, 0.78];
+      for (let i = 0; i < laneFractions.length; i++) {
+        const f = laneFractions[i];
+        const x1 = lerp(topL, topR, f);
+        const x2 = lerp(botL, botR, f);
+        stroke(198, 157, 75, i === 2 ? 75 : 38);
+        strokeWeight(i === 2 ? 1.2 : 0.8);
+        line(x1, horizonY, x2, height);
+      }
+    }
+
+    function drawOpeningFloorObjectivePlaque(vpX, topL, topR, botL, botR) {
+      const fadeAlpha = map(distanceTraveled, 0, 460, 235, 0, true);
+      const t = 0.42;
+      const py = lerp(horizonY, height, t);
+      const leftEdge = lerp(topL, botL, t);
+      const rightEdge = lerp(topR, botR, t);
+      const centerX = (leftEdge + rightEdge) * 0.5;
+      const plaqueW = min((rightEdge - leftEdge) * 0.74, 430);
+      const pulse = 0.75 + 0.25 * sin(frameCount * 0.14);
+
+      push();
+      translate(centerX, py);
+      rectMode(CENTER);
+      fill(8, 17, 26, fadeAlpha * 0.82);
+      stroke(236, 208, 136, fadeAlpha * 0.9);
+      strokeWeight(1.2);
+      rect(0, 0, plaqueW, 34, 2);
+
+      noStroke();
+      textAlign(CENTER, CENTER);
+      textFont('Bodoni Moda');
+      textStyle(NORMAL);
+      textSize(10.5);
+      fill(PALETTE.goldBright);
+      text(`${lvl.actLabel}  —  ${lvl.title.toUpperCase()}`, 0, -18);
+
+      textSize(9);
+      textStyle(ITALIC);
+      fill(232, 220, 198, 215);
+      text('NAVIGATE THE CROWD  ·  PASS TO THE VIP TABLE', 0, 18);
+      textStyle(NORMAL);
+
+      pop();
+    }
+
+    function drawSafeGapChevronGuide(topL, topR, botL, botR) {
+      // Find the closest upcoming guest ahead in the waiter's danger corridor
+      let nearest = null;
+      let nearestRelZ = Infinity;
+      for (const g of guests) {
+        const relZ = g.z - distanceTraveled;
+        if (relZ > 45 && relZ < 580 && g.inDangerLane && relZ < nearestRelZ) {
+          nearest = g;
+          nearestRelZ = relZ;
+        }
+      }
+      if (!nearest) return;
+
+      // Recommend passing on the wider open side of the ballroom floor
+      const passRight = nearest.x <= 0;
+      const gapNorm = passRight ? constrain((nearest.x + 0.85) / 1.8 + 0.12, 0.58, 0.86) : constrain((nearest.x + 0.85) / 1.8 - 0.12, 0.14, 0.42);
+      const t = 0.56;
+      const yPos = lerp(horizonY, height, t);
+      const xPos = lerp(lerp(topL, botL, t), lerp(topR, botR, t), gapNorm);
+      const pulse = 0.65 + 0.35 * sin(frameCount * 0.22);
+
+      push();
+      translate(xPos, yPos);
+      // Softly glowing cream-gold safe-gap corridor strip
+      noStroke();
+      fill(236, 208, 136, 36 * pulse);
+      ellipse(0, 0, 86, 24);
+
+      noStroke();
+      textAlign(CENTER, CENTER);
+      textFont('Bodoni Moda');
+      textStyle(BOLD);
+      textSize(11);
+      fill(245, 237, 224, 225 * pulse);
+      text(passRight ? 'PASS HERE ►' : '◄ PASS HERE', 0, -18);
+      pop();
+    }
+
+    function drawForegroundCornerFans() {
+      const fanR = min(width * 0.14, 115);
+      const rays = 9;
+
+      push();
+      translate(0, height * 0.62);
+      for (let i = 0; i < rays; i++) {
+        const a1 = -HALF_PI + (PI * i) / rays;
+        const a2 = -HALF_PI + (PI * (i + 1)) / rays;
+        fill(i % 2 === 0 ? PALETTE.crimson : PALETTE.tealDark);
+        stroke(198, 157, 75, 160);
+        strokeWeight(0.9);
+        arc(0, 0, fanR * 2, fanR * 2, a1, a2, PIE);
+      }
+      fill(PALETTE.gold);
+      arc(0, 0, fanR * 0.45, fanR * 0.45, -HALF_PI, HALF_PI, PIE);
+      pop();
+
+      push();
+      translate(width, height * 0.62);
+      for (let i = 0; i < rays; i++) {
+        const a1 = HALF_PI + (PI * i) / rays;
+        const a2 = HALF_PI + (PI * (i + 1)) / rays;
+        fill(i % 2 === 0 ? PALETTE.crimson : PALETTE.tealDark);
+        stroke(198, 157, 75, 160);
+        strokeWeight(0.9);
+        arc(0, 0, fanR * 2, fanR * 2, a1, a2, PIE);
+      }
+      fill(PALETTE.gold);
+      arc(0, 0, fanR * 0.45, fanR * 0.45, HALF_PI, PI + HALF_PI, PIE);
+      pop();
+    }
+
+    function drawHangingOrnaments(vpX) {
+      const sway = sin(frameCount * 0.025) * 4;
+      const positions = [0.14, 0.28, 0.72, 0.86];
+      positions.forEach((f, idx) => {
+        const ox = width * f + (vpX - width * 0.5) * 0.15;
+        const len = (idx === 1 || idx === 2 ? 78 : 112) + (idx % 2) * 14;
+        const endX = ox + sway * (idx % 2 === 0 ? 1 : -1);
+
+        stroke(198, 157, 75, 130);
+        strokeWeight(1);
+        line(ox, 0, endX, len);
+
+        fill(idx % 2 === 0 ? PALETTE.goldBright : PALETTE.crimson);
+        stroke(PALETTE.gold);
+        strokeWeight(1.1);
+        circle(endX, len + 7, 13);
+
+        // Delicate tassel diamond
+        fill(PALETTE.creamLight);
+        noStroke();
+        push();
+        translate(endX, len + 20);
+        rotate(QUARTER_PI);
+        rectMode(CENTER);
+        rect(0, 0, 5, 5);
+        pop();
+      });
+    }
+
+    function drawPerspectiveWallArches(vpX) {
+      const archCount = 3;
+      const scroll = (distanceTraveled * 0.35) % 100;
+      for (let i = 0; i < archCount; i++) {
+        const t = constrain((i / archCount) + (scroll / 100) * (1 / archCount), 0.08, 0.92);
+        const yTop = lerp(horizonY * 0.18, horizonY * 0.85, 1 - t);
+        const yBot = lerp(height * 0.70, horizonY + height * 0.04, 1 - t);
+        const archW = lerp(42, 16, 1 - t);
+        const leftX = lerp(0, vpX - width * 0.16, 1 - t);
+        const rightX = lerp(width, vpX + width * 0.16, 1 - t);
+
+        stroke(198, 157, 75, 70 + t * 70);
+        strokeWeight(1);
+        noFill();
+
+        // Left wall arch
+        arc(leftX + archW * 0.5, yTop + 26, archW, 44, PI, TWO_PI);
+        line(leftX, yTop + 26, leftX, yBot);
+        line(leftX + archW, yTop + 26, leftX + archW, yBot);
+
+        // Right wall arch
+        arc(rightX - archW * 0.5, yTop + 26, archW, 44, PI, TWO_PI);
+        line(rightX, yTop + 26, rightX, yBot);
+        line(rightX - archW, yTop + 26, rightX - archW, yBot);
+      }
+    }
+
+    function drawGrandSunburstArchway(vpX, progress) {
+      const scaleF = lerp(0.55, 1.38, pow(progress, 1.25));
+      const archW = 190 * scaleF;
+      const archH = 210 * scaleF;
+      const baseY = horizonY + 18 * scaleF;
+
+      push();
+      translate(vpX, baseY);
+
+      // Sunburst fan behind archway
+      const rays = 14;
+      const outerR = archW * 0.88;
+      for (let i = 0; i < rays; i++) {
+        const a1 = PI + (PI * i) / rays;
+        const a2 = PI + (PI * (i + 1)) / rays;
+        fill(i % 2 === 0 ? color(110, 30, 33, 185) : color(236, 208, 136, 55));
+        noStroke();
+        arc(0, -archH * 0.48, outerR * 2, outerR * 2, a1, a2, PIE);
+      }
+
+      // Main VIP Archway Portal
+      fill(PALETTE.inkDeep);
+      stroke(PALETTE.goldBright);
+      strokeWeight(1.8);
+      beginShape();
+      vertex(-archW * 0.5, 0);
+      vertex(-archW * 0.5, -archH * 0.48);
+      vertex(archW * 0.5, -archH * 0.48);
+      vertex(archW * 0.5, 0);
+      endShape(CLOSE);
+      arc(0, -archH * 0.48, archW, archW, PI, TWO_PI);
+
+      // Stepped emerald/teal & gold VIP dais at base
+      for (let s = 0; s < 3; s++) {
+        const sw = archW * (1.06 + s * 0.14);
+        const sy = s * 6 * scaleF;
+        fill(s % 2 === 0 ? PALETTE.teal : PALETTE.tealDark);
+        stroke(PALETTE.gold);
+        strokeWeight(1);
+        rectMode(CENTER);
+        rect(0, sy, sw, 6 * scaleF);
+      }
+
+      // Waiting VIP Champagne Table silhouette inside archway
+      fill(PALETTE.creamLight);
+      stroke(PALETTE.gold);
+      strokeWeight(1.1);
+      rectMode(CENTER);
+      rect(0, -14 * scaleF, 48 * scaleF, 4 * scaleF);
+      line(0, -12 * scaleF, 0, -2 * scaleF);
+
+      pop();
+    }
+
+    // =========================================================================
+    // 10. MINIMALIST INTERACTIVE KEYCAPS (MIRRORING HANDS-ON-KEYS ARTWORK)
+    // =========================================================================
+    function drawMinimalistKeycap(cx, cy, size, label, isActive) {
+      push();
+      translate(cx, cy);
+      rectMode(CENTER);
+
+      fill(isActive ? PALETTE.goldBright : PALETTE.ink);
+      stroke(isActive ? PALETTE.creamLight : PALETTE.gold);
+      strokeWeight(1.4);
+      rect(0, isActive ? 1.5 : 0, size, size, 3);
+
+      fill(isActive ? PALETTE.crimsonBright : PALETTE.crimson);
+      stroke(198, 157, 75, 180);
+      strokeWeight(0.9);
+      rect(0, isActive ? 1 : -1, size - 7, size - 7, 2);
+
+      noStroke();
+      textAlign(CENTER, CENTER);
+      textFont('Bodoni Moda');
+      textStyle(BOLD);
+      textSize(size * 0.44);
+      fill(PALETTE.creamLight);
+      text(label, 0, isActive ? 1 : -1);
+      pop();
+    }
+
+    function drawMinimalistBottomKeycaps() {
+      const keySize = 40;
+      const marginX = 38;
+      const keyY = height - 42;
+
+      const leftHeld = keys.left || pointerHold.left;
+      const rightHeld = keys.right || pointerHold.right;
+
+      hudKeyHitboxes.left = {
+        x: marginX - keySize * 0.5,
+        y: keyY - keySize * 0.5,
+        w: keySize,
+        h: keySize
+      };
+      hudKeyHitboxes.right = {
+        x: width - marginX - keySize * 0.5,
+        y: keyY - keySize * 0.5,
+        w: keySize,
+        h: keySize
+      };
+
+      drawMinimalistKeycap(marginX, keyY, keySize, '◄', leftHeld);
+      drawMinimalistKeycap(width - marginX, keyY, keySize, '►', rightHeld);
+
+      // Subtle Bodoni caption beside left keycap during opening seconds of Act I
+      if (currentLevelIdx === 0 && distanceTraveled < 420) {
+        const alpha = map(distanceTraveled, 0, 420, 220, 0);
+        push();
+        noStroke();
+        textAlign(LEFT, CENTER);
+        textFont('Bodoni Moda');
+        textStyle(ITALIC);
+        textSize(12);
+        fill(232, 220, 198, alpha);
+        text('Steer & balance with ◄ / ► keys', marginX + keySize * 0.5 + 12, keyY);
+        pop();
+      }
+    }
+
+    // =========================================================================
+    // 11. GAMEPLAY PHYSICS, TELEGRAPHING & SCORE PROGRESSION
+    // =========================================================================
+    function updateGameplayPhysics() {
+      const lvl = LEVELS[currentLevelIdx];
+
+      const leftPressed = keys.left || pointerHold.left;
+      const rightPressed = keys.right || pointerHold.right;
+      let steerInput = 0;
+      if (leftPressed) steerInput -= 1;
+      if (rightPressed) steerInput += 1;
+
+      const lateralAccel = 0.0028;
+      waiterVx += steerInput * lateralAccel;
+      waiterVx *= 0.885;
+      waiterX += waiterVx;
+
+      if (waiterX < -0.88) {
+        waiterX = -0.88;
+        waiterVx = 0;
+      } else if (waiterX > 0.88) {
+        waiterX = 0.88;
+        waiterVx = 0;
+      }
+
+      walkSpeed = lvl.baseSpeed;
+      distanceTraveled += walkSpeed;
+      walkBobPhase += walkSpeed * 0.048;
+
+      const distStep = floor(distanceTraveled / 120);
+      if (distStep > lastDistanceScoreStep) {
+        totalScore += (distStep - lastDistanceScoreStep) * 15;
+        lastDistanceScoreStep = distStep;
+      }
+
+      if (lvl.windEnabled) {
+        windTimer--;
+        if (windTimer <= 0) {
+          windForce = random([-1, 1]) * random(lvl.windStrength * 0.85, lvl.windStrength * 1.2);
+          windTimer = int(random(190, 290));
+          audio.playWindWhoosh();
+          const gustLabel = windForce > 0 ? 'BREEZE ►' : '◄ BREEZE';
+          spawnFloatingText(gustLabel, width * 0.5, height * 0.24, PALETTE.goldBright);
+        } else if (windTimer < 90) {
+          windForce = lerp(windForce, 0, 0.055);
+        }
+      }
+
+      const strideSway = sin(walkBobPhase) * 0.0007 * (walkSpeed / 3.4) * lvl.sensitivity;
+      const keyBalanceTorque = steerInput * 0.0046 * max(0.8, lvl.sensitivity);
+      const inertiaTorque = -waiterVx * 0.095 * lvl.sensitivity;
+      const gravityDestabilize = sin(trayAngle) * lvl.gravityFactor;
+      const selfCenterRestore = -trayAngle * lvl.selfCenterFactor;
+
+      trayAngVel += strideSway + keyBalanceTorque + inertiaTorque + gravityDestabilize + selfCenterRestore + windForce;
+      trayAngVel *= lvl.dampingFactor;
+      trayAngle += trayAngVel;
+
+      const tiltRatio = abs(trayAngle) / currentCriticalAngle;
+      const currentPoise = constrain(1 - tiltRatio, 0, 1);
+      poiseAccum += currentPoise;
+      poiseSamples++;
+
+      if (tiltRatio < 0.22) {
+        steadyStreakFrames++;
+        if (steadyStreakFrames >= 210) {
+          steadyStreakFrames = 0;
+          totalScore += 40;
+          spawnFloatingText('Steady Poise  +40', width * 0.5, height * 0.52, PALETTE.goldBright);
+        }
+      } else {
+        steadyStreakFrames = max(0, steadyStreakFrames - 2);
+      }
+
+      if (clinkCooldown > 0) clinkCooldown--;
+      if (tiltRatio > 0.45 && abs(trayAngVel) > 0.005 && clinkCooldown === 0) {
+        audio.playClink(constrain(tiltRatio * 1.3, 0.4, 1.25));
+        clinkCooldown = 25;
+      }
+
+      if (abs(trayAngle) >= currentCriticalAngle) {
+        spillTopGlass(trayAngle > 0 ? 1 : -1);
+        trayAngle *= 0.40;
+        trayAngVel = 0;
+      }
+
+      for (const g of guests) {
+        g.phase += g.swayFreq;
+        const prevX = g.x;
+        g.x = constrain(g.baseX + sin(g.phase) * g.swayAmp, -0.85, 0.85);
+        g.walkDir = g.x >= prevX ? 1 : -1;
+        if (g.bumpedCooldown > 0) g.bumpedCooldown--;
+        if (g.bumpFlash > 0) g.bumpFlash--;
+
+        const relZ = g.z - distanceTraveled;
+        // Smaller, more forgiving collision hitboxes
+        const hitRadius = g.isCouple ? 0.16 : 0.105;
+        const lateralDist = abs(g.x - waiterX);
+        g.inDangerLane = relZ > 20 && relZ < 520 && lateralDist < hitRadius + 0.085;
+
+        if (relZ > 15 && relZ < 75 && g.bumpedCooldown === 0) {
+          if (lateralDist < hitRadius) {
+            g.bumpedCooldown = 85;
+            g.bumpFlash = 26;
+            g.nearMissAwarded = true;
+            const pushDir = waiterX >= g.x ? 1 : -1;
+            // Lighter bump impulse so a graze wobbles the tray without instant spills
+            waiterVx += pushDir * 0.012;
+            trayAngVel += pushDir * 0.026 * lvl.sensitivity;
+            screenShake = 6;
+            audio.playClink(1.1);
+            spawnFloatingText('EXCUSE ME! JOSTLED', width * 0.5, height * 0.46, PALETTE.crimsonBright);
+          }
+        }
+
+        if (relZ <= 15 && relZ > -25 && !g.nearMissAwarded && g.bumpedCooldown === 0) {
+          g.nearMissAwarded = true;
+          const depthT = constrain(1 - max(12, relZ) / 1400, 0.05, 1);
+          const vpX = width * 0.5 - waiterX * 65 * (1 - depthT * 0.4);
+          const spreadX = lerp(width * 0.14, width * 0.56, pow(depthT, 1.45));
+          const sparkleX = vpX + g.x * spreadX;
+          const sparkleY = height * 0.62;
+          spawnPassSparkles(sparkleX, sparkleY);
+          audio.playClink(0.55);
+
+          if (lateralDist < hitRadius + 0.15) {
+            totalScore += 50;
+            spawnFloatingText('CLOSE CALL! +50', width * 0.5, height * 0.42, PALETTE.goldBright);
+          } else {
+            totalScore += 25;
+            spawnFloatingText('CLEAN PASS +25', width * 0.5, height * 0.44, PALETTE.creamLight);
+          }
+        }
+      }
+
+      if (distanceTraveled >= lvl.corridorLength) {
+        completeCurrentAct();
+      }
+    }
+
+    function spillTopGlass(dir) {
+      const intactList = glasses.filter((g) => g.intact);
+      if (intactList.length === 0) return;
+
+      intactList.sort((a, b) => {
+        if (b.row !== a.row) return b.row - a.row;
+        return dir > 0 ? b.offsetX - a.offsetX : a.offsetX - b.offsetX;
+      });
+
+      const victim = intactList[0];
+      victim.intact = false;
+      victim.falling = true;
+      victim.fallX = width * 0.5 + victim.offsetX * 42;
+      victim.fallY = height * 0.68 - victim.row * 34;
+      victim.fallVx = dir * random(3.5, 6.5);
+      victim.fallVy = random(-3.5, -1.0);
+      victim.fallRot = 0;
+
+      intactCount = glasses.filter((g) => g.intact).length;
+      screenShake = 11;
+      audio.playShatter();
+      spawnGlassShatterParticles(victim.fallX, victim.fallY);
+      spawnFloatingText('Coupe Lost', victim.fallX, victim.fallY - 35, PALETTE.crimsonBright);
+
+      if (intactCount <= 0) {
+        triggerGameOver(false);
+      }
+    }
+
+    function completeCurrentAct() {
+      gameState = 'ACT_COMPLETE';
+      keys.left = false;
+      keys.right = false;
+      pointerHold.left = false;
+      pointerHold.right = false;
+      audio.stopMusic();
+      audio.playFanfare();
+
+      const lvl = LEVELS[currentLevelIdx];
+      const avgPoise = poiseSamples > 0 ? poiseAccum / poiseSamples : 1;
+      const elapsedSec = (millis() - levelStartTime) / 1000;
+      const timeBonus = max(0, Math.round((55 - elapsedSec) * 10));
+      const glassPoints = intactCount * 150;
+      const poiseBonus = Math.round(avgPoise * 500);
+      const actScore = glassPoints + poiseBonus + timeBonus;
+      totalScore += actScore;
+
+      if (currentLevelIdx < LEVELS.length - 1) {
+        document.getElementById('act-complete-subtitle').textContent = lvl.subtitle;
+        document.getElementById('act-complete-title').textContent = lvl.title;
+        document.getElementById('act-complete-flavor').textContent = lvl.flavor;
+        document.getElementById('stat-glasses').textContent = `${intactCount} / ${totalGlassesInLevel}`;
+        document.getElementById('stat-poise').textContent = `+${poiseBonus}`;
+        document.getElementById('stat-total-act').textContent = totalScore.toLocaleString();
+        document.getElementById('screen-act-complete').classList.remove('hidden');
+      } else {
+        triggerGameOver(true);
+      }
+    }
+
+    function triggerGameOver(victory) {
+      gameState = 'GAME_OVER';
+      lastVictory = victory;
+      keys.left = false;
+      keys.right = false;
+      pointerHold.left = false;
+      pointerHold.right = false;
+      audio.stopMusic();
+
+      const avgPoisePct = poiseSamples > 0 ? Math.round((poiseAccum / poiseSamples) * 100) : 0;
+      document.getElementById('save-score-row').style.display = totalScore > 0 ? 'flex' : 'none';
+      const restartBtn = document.getElementById('btn-restart-game');
+      const partyNoticeText = document.getElementById('party-notice-text');
+
+      if (victory) {
+        document.getElementById('end-subtitle').textContent = 'All Three Acts Splendidly Served';
+        document.getElementById('end-title').textContent = 'Toast of West Egg';
+        document.getElementById('end-message').textContent =
+          'Congratulations — Toast of West Egg. You delivered every champagne pyramid with unmatched poise and elegance.';
+        partyNoticeText.textContent =
+          'Remember, the Great Christmas Party takes place on December 18th.';
+        document.getElementById('end-acts').textContent = '3 / 3';
+        restartBtn.textContent = 'SERVE ANOTHER SOIREE';
+      } else {
+        document.getElementById('end-subtitle').textContent = 'Keep Your Chin Up, Old Sport';
+        document.getElementById('end-title').textContent = 'A Valiant Effort';
+        document.getElementById('end-message').textContent =
+          'Even the finest stewards take a practice turn before opening night. Steady your wrists and step back onto the floor.';
+        partyNoticeText.textContent =
+          'Remember, the Great Christmas Party takes place on December 18th.';
+        document.getElementById('end-acts').textContent = `${currentLevelIdx} / 3`;
+        restartBtn.textContent = 'RETRY ACT';
+      }
+
+      document.getElementById('end-poise').textContent = `${avgPoisePct}%`;
+      document.getElementById('end-score').textContent = totalScore.toLocaleString();
+      renderLeaderboards();
+      document.getElementById('screen-gameover').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 12. 1920s ART DECO GUEST SILHOUETTES & COLLISION RINGS
+    // =========================================================================
+    function renderPartyGuests() {
+      const visibleGuests = guests
+        .map((g) => ({ g, relZ: g.z - distanceTraveled }))
+        .filter((item) => item.relZ > 12 && item.relZ < 1400)
+        .sort((a, b) => b.relZ - a.relZ);
+
+      for (const { g, relZ } of visibleGuests) {
+        const depthT = constrain(1 - relZ / 1400, 0.05, 1);
+        const perspScale = lerp(0.18, 1.35, pow(depthT, 1.65)) * g.heightScale;
+        const floorY = horizonY + (height - horizonY) * pow(depthT, 1.65);
+        const vpX = width * 0.5 - waiterX * 65 * (1 - depthT * 0.4);
+        const spreadX = lerp(width * 0.14, width * 0.56, pow(depthT, 1.45));
+        const screenX = vpX + g.x * spreadX;
+
+        // Crisp dashed antique-gold directional arrow showing which way the guest is strolling
+        if (g.swayAmp > 0.04 && relZ < 950) {
+          push();
+          const dir = g.walkDir || 1;
+          const arrowLen = (g.isCouple ? 42 : 28) * perspScale;
+          stroke(198, 157, 75, 165);
+          strokeWeight(max(1, 1.4 * perspScale));
+          drawingContext.setLineDash([4, 3]);
+          line(screenX - dir * arrowLen * 0.4, floorY + 6 * perspScale, screenX + dir * arrowLen, floorY + 6 * perspScale);
+          drawingContext.setLineDash([]);
+          fill(236, 208, 136, 195);
+          noStroke();
+          triangle(
+            screenX + dir * (arrowLen + 6 * perspScale),
+            floorY + 6 * perspScale,
+            screenX + dir * (arrowLen - 2 * perspScale),
+            floorY + 2 * perspScale,
+            screenX + dir * (arrowLen - 2 * perspScale),
+            floorY + 10 * perspScale
+          );
+          pop();
+        }
+
+        // Glowing crimson floor warning ring for guests in or near the waiter's lane (or flashing on bump)
+        if (g.inDangerLane || g.bumpFlash > 0) {
+          const pulse = g.bumpFlash > 0 ? 1.15 : 0.78 + 0.22 * sin(frameCount * 0.22);
+          const ringW = (g.isCouple ? 104 : 64) * perspScale * pulse;
+          const ringH = 24 * perspScale * pulse;
+          push();
+          fill(g.bumpFlash > 0 ? color(158, 43, 47, 130) : color(110, 30, 33, 55));
+          stroke(g.bumpFlash > 0 ? PALETTE.creamLight : PALETTE.crimsonBright);
+          strokeWeight(max(1.4, 2.5 * perspScale));
+          ellipse(screenX, floorY, ringW, ringH);
+          pop();
+        }
+
+        if (g.isCouple) {
+          drawSingleGuest(screenX - 24 * perspScale, floorY, perspScale, 2, g.phase);
+          drawSingleGuest(screenX + 24 * perspScale, floorY, perspScale * 0.95, 0, g.phase + 1.2);
+        } else {
+          drawSingleGuest(screenX, floorY, perspScale, g.attireType, g.phase);
+        }
+      }
+    }
+
+    function drawSingleGuest(x, footY, s, attireType, phase) {
+      push();
+      translate(x, footY);
+      scale(s);
+
+      const bob = abs(sin(phase * 2.4)) * 4.5;
+      const armSwing = sin(phase * 2.4) * 5;
+      translate(0, -bob);
+
+      noStroke();
+      fill(4, 9, 14, 135);
+      ellipse(0, bob, 42, 11);
+
+      if (attireType === 2) {
+        // 1920s Gentleman in Midnight Ink Tuxedo with swinging arms
+        stroke(PALETTE.ink);
+        strokeWeight(5);
+        line(-14, -92, -19 + armSwing, -58);
+        line(14, -92, 19 - armSwing, -58);
+
+        fill(PALETTE.ink);
+        stroke(PALETTE.gold);
+        strokeWeight(1.1);
+        rect(-10, -52, 8, 52, 2);
+        rect(2, -52, 8, 52, 2);
+
+        beginShape();
+        vertex(-16, -104);
+        vertex(16, -104);
+        vertex(14, -48);
+        vertex(-14, -48);
+        endShape(CLOSE);
+
+        fill(PALETTE.creamLight);
+        noStroke();
+        triangle(-5, -104, 5, -104, 0, -78);
+
+        fill(232, 198, 172);
+        stroke(PALETTE.gold);
+        strokeWeight(1);
+        circle(0, -118, 21);
+        fill(14, 18, 24);
+        noStroke();
+        arc(0, -120, 21, 19, PI, TWO_PI);
+      } else {
+        // 1920s Flapper in Oxblood or Slate-Teal Dress with swinging arms
+        const dressCol = attireType === 0 ? PALETTE.crimson : PALETTE.teal;
+        stroke(232, 198, 172);
+        strokeWeight(3.2);
+        line(-11, -90, -17 - armSwing, -58);
+        line(11, -90, 17 + armSwing, -58);
+
+        fill(dressCol);
+        stroke(PALETTE.gold);
+        strokeWeight(1.1);
+
+        beginShape();
+        vertex(-12, -100);
+        vertex(12, -100);
+        vertex(17, -42);
+        vertex(-17, -42);
+        endShape(CLOSE);
+
+        stroke(PALETTE.goldBright);
+        strokeWeight(0.9);
+        for (let fx = -14; fx <= 14; fx += 5) {
+          line(fx, -42, fx + sin(phase * 3 + fx) * 1.8, -33);
+        }
+
+        stroke(232, 198, 172);
+        strokeWeight(3.6);
+        line(-6, -34, -6, 0);
+        line(6, -34, 6, 0);
+
+        fill(232, 198, 172);
+        stroke(PALETTE.gold);
+        strokeWeight(1);
+        circle(0, -114, 20);
+
+        stroke(PALETTE.goldBright);
+        strokeWeight(1.6);
+        line(-9, -118, 9, -118);
+        fill(PALETTE.creamLight);
+        noStroke();
+        ellipse(8, -126, 5, 14);
+      }
+
+      pop();
+    }
+
+    // =========================================================================
+    // 13. GOLDEN ART DECO WIND RIBBONS
+    // =========================================================================
+    function updateAndDrawWindRibbons() {
+      if (abs(windForce) > 0.0012) {
+        if (random() < 0.45) {
+          windRibbons.push({
+            x: windForce > 0 ? -90 : width + 90,
+            y: random(horizonY * 0.45, height * 0.72),
+            len: random(90, 170),
+            amp: random(5, 12),
+            phase: random(TWO_PI),
+            vx: windForce * 2700
+          });
+        }
+      }
+
+      noFill();
+      for (let i = windRibbons.length - 1; i >= 0; i--) {
+        const wr = windRibbons[i];
+        wr.x += wr.vx;
+        wr.phase += 0.14;
+
+        stroke(236, 208, 136, 120);
+        strokeWeight(1.4);
+        beginShape();
+        for (let sx = 0; sx <= wr.len; sx += 16) {
+          const wy = wr.y + sin(wr.phase + sx * 0.045) * wr.amp;
+          vertex(wr.x + sx, wy);
+        }
+        endShape();
+
+        if (wr.x < -240 || wr.x > width + 240) {
+          windRibbons.splice(i, 1);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 14. FIRST-PERSON WAITER HANDS, HAIRLINE STABILITY ARC & CHAMPAGNE PYRAMID
+    // =========================================================================
+    function drawWaiterTrayAndPyramid() {
+      const trayCenterX = width * 0.5 + waiterX * 28;
+      const trayBaseY = height * 0.81 + sin(walkBobPhase * 2) * 5;
+      const trayW = min(width * 0.46, 330);
+      const tiltRatio = abs(trayAngle) / currentCriticalAngle;
+
+      // 1. Minimalist Hairline Stability Arc behind the Champagne Pyramid
+      const arcR = trayW * 0.72;
+      push();
+      translate(trayCenterX, trayBaseY - 18);
+      noFill();
+      stroke(198, 157, 75, 95);
+      strokeWeight(1.4);
+      arc(0, 0, arcR * 2, arcR * 2, PI + 0.25, TWO_PI - 0.25);
+
+      stroke(41, 75, 82, 210);
+      strokeWeight(2.5);
+      arc(0, 0, arcR * 2, arcR * 2, -HALF_PI - 0.25, -HALF_PI + 0.25);
+
+      const clampedNorm = constrain(trayAngle / currentCriticalAngle, -1, 1);
+      const pipAng = -HALF_PI + clampedNorm * (HALF_PI - 0.25);
+      const pipX = cos(pipAng) * arcR;
+      const pipY = sin(pipAng) * arcR;
+      fill(tiltRatio > 0.55 ? PALETTE.crimsonBright : PALETTE.goldBright);
+      stroke(PALETTE.creamLight);
+      strokeWeight(1.2);
+      circle(pipX, pipY, 9);
+
+      // Refined Bodoni Counter-Steer Prompt only when tilt exceeds 55%
+      if (tiltRatio > 0.55) {
+        const flash = 0.65 + 0.35 * sin(frameCount * 0.3);
+        const promptMsg = trayAngle > 0 ? '◄ RECOVER LEFT' : 'RECOVER RIGHT ►';
+        noStroke();
+        textAlign(CENTER, CENTER);
+        textFont('Bodoni Moda');
+        textStyle(BOLD);
+        textSize(12);
+        fill(245, 237, 224, 250 * flash);
+        text(promptMsg, 0, -arcR - 18);
+      }
+      pop();
+
+      // 2. Rotated Golden Tray & Waiter's White-Gloved Hands
+      push();
+      translate(trayCenterX, trayBaseY);
+      rotate(trayAngle);
+
+      fill(PALETTE.ink);
+      stroke(PALETTE.gold);
+      strokeWeight(1.3);
+      rect(-trayW * 0.36 - 22, 18, 44, 130, 4);
+      fill(PALETTE.creamLight);
+      rect(-trayW * 0.36 - 18, 12, 36, 12, 2);
+      fill(PALETTE.goldBright);
+      circle(-trayW * 0.36 - 9, 18, 4);
+      fill(PALETTE.creamLight);
+      stroke(PALETTE.gold);
+      ellipse(-trayW * 0.32, 6, 44, 20);
+
+      fill(PALETTE.ink);
+      stroke(PALETTE.gold);
+      rect(trayW * 0.36 - 22, 18, 44, 130, 4);
+      fill(PALETTE.creamLight);
+      rect(trayW * 0.36 - 18, 12, 36, 12, 2);
+      fill(PALETTE.goldBright);
+      circle(trayW * 0.36 + 9, 18, 4);
+      fill(PALETTE.creamLight);
+      ellipse(trayW * 0.32, 6, 44, 20);
+
+      // Ornate Gilded Serving Tray
+      fill(PALETTE.gold);
+      stroke(PALETTE.creamLight);
+      strokeWeight(1.4);
+      beginShape();
+      vertex(-trayW * 0.54, -8);
+      vertex(trayW * 0.54, -8);
+      vertex(trayW * 0.46, 5);
+      vertex(-trayW * 0.46, 5);
+      endShape(CLOSE);
+
+      fill(PALETTE.crimson);
+      noStroke();
+      rectMode(CENTER);
+      rect(0, -1.5, trayW * 0.88, 3.5, 1);
+
+      // 3. Intact Champagne Coupes Stacked in Pyramid
+      const glassW = min(trayW * 0.21, 56);
+      const glassH = 44;
+
+      for (const g of glasses) {
+        if (!g.intact) continue;
+        const tierFactor = 1 + g.row * 0.36;
+        const slideOffset = sin(trayAngle) * 14 * tierFactor;
+        const wobbleAmt = tiltRatio > 0.38 ? sin(frameCount * 0.45 + g.wobblePhase) * (tiltRatio * 2.4) : 0;
+        const gx = g.offsetX * (glassW * 1.04) + slideOffset + wobbleAmt;
+        const gy = -8 - g.row * (glassH - 3);
+
+        drawChampagneCoupe(gx, gy, glassW, glassH, trayAngle * 0.48 * tierFactor, tiltRatio);
+      }
+
+      pop();
+
+      // 4. Falling Spilled Glasses
+      for (const g of glasses) {
+        if (!g.falling) continue;
+        g.fallX += g.fallVx;
+        g.fallY += g.fallVy;
+        g.fallVy += 0.45;
+        g.fallRot += 0.14;
+
+        push();
+        translate(g.fallX, g.fallY);
+        rotate(g.fallRot);
+        drawChampagneCoupe(0, 0, 50, 40, 0, 0);
+        pop();
+
+        if (g.fallY > height + 60) {
+          g.falling = false;
+        }
+      }
+    }
+
+    function drawChampagneCoupe(x, baseY, w, h, liquidTilt, tiltRatio) {
+      push();
+      translate(x, baseY);
+
+      stroke(PALETTE.creamLight);
+      strokeWeight(1.5);
+      fill(245, 237, 224, 185);
+      ellipse(0, -2, w * 0.5, 5);
+      line(0, -2, 0, -h * 0.46);
+
+      const bowlTopY = -h;
+      const bowlBotY = -h * 0.46;
+      fill(245, 237, 224, 110);
+      stroke(PALETTE.creamLight);
+      strokeWeight(1.4);
+      arc(0, bowlTopY, w, (bowlBotY - bowlTopY) * 2, 0, PI, OPEN);
+      line(-w * 0.5, bowlTopY, w * 0.5, bowlTopY);
+
+      push();
+      translate(0, bowlTopY + 5);
+      rotate(constrain(liquidTilt, -0.38, 0.38));
+      noStroke();
+      fill(242, 214, 140, 225);
+      arc(0, 0, w * 0.86, (bowlBotY - bowlTopY) * 1.55, 0, PI, CHORD);
+
+      const bubOff = (frameCount * 0.35) % 8;
+      fill(255, 252, 235, 230);
+      circle(-w * 0.14, 7 - bubOff * 0.6, 2.2);
+      circle(w * 0.12, 8 - ((bubOff + 3) % 8) * 0.6, 2);
+      if (tiltRatio > 0.35) {
+        circle(-w * 0.08, -2 - bubOff * 0.8, 2);
+      }
+      pop();
+
+      pop();
+    }
+
+    // =========================================================================
+    // 15. SHATTERED GLASS PARTICLES & EDITORIAL CALLOUT POPUPS
+    // =========================================================================
+    function spawnGlassShatterParticles(x, y) {
+      for (let i = 0; i < 20; i++) {
+        particles.push({
+          x,
+          y,
+          vx: random(-5.2, 5.2),
+          vy: random(-6.8, -1),
+          size: random(4, 8),
+          rot: random(TWO_PI),
+          vRot: random(-0.2, 0.2),
+          life: 255,
+          isChampagneDrop: i % 2 === 0
+        });
+      }
+    }
+
+    function spawnPassSparkles(x, y) {
+      for (let i = 0; i < 10; i++) {
+        particles.push({
+          x: x + random(-18, 18),
+          y: y + random(-24, 24),
+          vx: random(-2.2, 2.2),
+          vy: random(-3.2, -0.6),
+          size: random(3, 5.5),
+          rot: random(TWO_PI),
+          vRot: random(-0.15, 0.15),
+          life: 220,
+          isChampagneDrop: true
+        });
+      }
+    }
+
+    function spawnFloatingText(msg, x, y, col) {
+      floatingTexts.push({
+        msg,
+        x,
+        y,
+        vy: -1.1,
+        life: 255,
+        col: col || PALETTE.goldBright
+      });
+    }
+
+    function updateAndDrawParticles() {
+      // Shatter & sparkle particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.isChampagneDrop ? 0.08 : 0.24;
+        p.rot += p.vRot;
+        p.life -= 4.5;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        push();
+        translate(p.x, p.y);
+        rotate(p.rot);
+        noStroke();
+        if (p.isChampagneDrop) {
+          fill(242, 214, 140, p.life);
+          circle(0, 0, p.size);
+        } else {
+          fill(245, 237, 224, p.life);
+          triangle(-p.size, p.size * 0.5, 0, -p.size, p.size, p.size * 0.4);
+        }
+        pop();
+      }
+
+      // Editorial Bodoni floating callout texts
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy;
+        ft.life -= 3.5;
+
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+
+        push();
+        noStroke();
+        textAlign(CENTER, CENTER);
+        textFont('Bodoni Moda');
+        textStyle(BOLD);
+        textSize(14);
+        fill(ft.col[0], ft.col[1], ft.col[2], ft.life);
+        text(ft.msg, ft.x, ft.y);
+        pop();
+      }
+    }
+
+    // =========================================================================
+    // 16. WHISPER-QUIET MINIMALIST EDITORIAL HUD
+    // =========================================================================
+    function drawMinimalistTopHUD() {
+      const lvl = LEVELS[currentLevelIdx];
+      const cx = width * 0.5;
+      const gaugeY = 44;
+      const gaugeW = min(width * 0.32, 220);
+      const tiltRatio = abs(trayAngle) / currentCriticalAngle;
+
+      // Top-Center Thin Hairline Balance Level Bar
+      push();
+      translate(cx, gaugeY);
+
+      stroke(198, 157, 75, 130);
+      strokeWeight(1.2);
+      line(-gaugeW * 0.5, 0, gaugeW * 0.5, 0);
+      line(-gaugeW * 0.5, -5, -gaugeW * 0.5, 5);
+      line(gaugeW * 0.5, -5, gaugeW * 0.5, 5);
+
+      // Center safe zone tick
+      stroke(41, 75, 82, 230);
+      strokeWeight(3);
+      line(-gaugeW * 0.12, 0, gaugeW * 0.12, 0);
+
+      // Moving Balance Diamond Indicator
+      const normTilt = constrain(trayAngle / currentCriticalAngle, -1, 1);
+      const pipX = normTilt * (gaugeW * 0.48);
+      fill(tiltRatio > 0.55 ? PALETTE.crimsonBright : PALETTE.goldBright);
+      stroke(PALETTE.creamLight);
+      strokeWeight(1.2);
+      push();
+      translate(pipX, 0);
+      rotate(QUARTER_PI);
+      rectMode(CENTER);
+      rect(0, 0, 8, 8);
+      pop();
+
+      noStroke();
+      textAlign(CENTER, CENTER);
+      textFont('Bodoni Moda');
+      textSize(10.5);
+      fill(PALETTE.goldBright);
+      text(`${lvl.actLabel}  —  ${lvl.title.toUpperCase()}`, 0, -18);
+
+      textSize(9);
+      textStyle(ITALIC);
+      fill(232, 220, 198, 215);
+      text('NAVIGATE THE CROWD  ·  PASS TO THE VIP TABLE', 0, 18);
+
+      pop();
+    }
+
+    function drawMinimalistArchwayTracker() {
+      const lvl = LEVELS[currentLevelIdx];
+      const progRatio = constrain(distanceTraveled / lvl.corridorLength, 0, 1);
+
+      const trackH = min(height * 0.36, 200);
+      const trackX = width - 26;
+      const trackBottomY = height * 0.68;
+      const trackTopY = trackBottomY - trackH;
+
+      push();
+      // Delicate vertical hairline track
+      stroke(198, 157, 75, 95);
+      strokeWeight(1.2);
+      line(trackX, trackTopY, trackX, trackBottomY);
+
+      // Filled champagne gold progress segment
+      const currentY = lerp(trackBottomY, trackTopY, progRatio);
+      stroke(PALETTE.goldBright);
+      strokeWeight(2.4);
+      line(trackX, trackBottomY, trackX, currentY);
+
+      // Tiny Archway Crest at top
+      noFill();
+      stroke(PALETTE.goldBright);
+      strokeWeight(1.2);
+      arc(trackX, trackTopY - 6, 12, 14, PI, TWO_PI);
+
+      // Diamond marker
+      fill(PALETTE.creamLight);
+      stroke(PALETTE.ink);
+      strokeWeight(1);
+      push();
+      translate(trackX, currentY);
+      rotate(QUARTER_PI);
+      rectMode(CENTER);
+      rect(0, 0, 7, 7);
+      pop();
+
+      pop();
+    }
+
+    // =========================================================================
+    // 17. UI BUTTON LISTENERS
+    // =========================================================================
+    document.getElementById('btn-enter-guide').addEventListener('click', () => {
+      audio.init();
+      gameState = 'GUIDE';
+      hideAllScreens();
+      renderGuideIllustration();
+      document.getElementById('screen-guide').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-begin-service').addEventListener('click', () => {
+      audio.init();
+      startNewGame();
+    });
+
+    document.getElementById('btn-next-act').addEventListener('click', () => {
+      startLevel(currentLevelIdx + 1);
+    });
+
+    document.getElementById('btn-restart-game').addEventListener('click', () => {
+      if (lastVictory) {
+        startNewGame();
+      } else {
+        startLevel(currentLevelIdx);
+      }
+    });
+
+    document.getElementById('btn-save-score').addEventListener('click', () => {
+      const input = document.getElementById('player-name-input');
+      saveScoreToLeaderboard(input.value, totalScore);
+      document.getElementById('save-score-row').style.display = 'none';
+      focusGameCanvas();
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      audio.toggleMute();
+    });
+
+    document.getElementById('btn-back-menu').addEventListener('click', () => {
+      gameState = 'START';
+      keys.left = false;
+      keys.right = false;
+      pointerHold.left = false;
+      pointerHold.right = false;
+      audio.stopMusic();
+      hideAllScreens();
+      document.getElementById('screen-start').classList.remove('hidden');
+      focusGameCanvas();
+    });
+  </script>
+</body>
+</html>
