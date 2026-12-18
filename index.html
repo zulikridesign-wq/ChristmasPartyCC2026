@@ -1815,6 +1815,7 @@
     }
 
     function drawOpeningFloorObjectivePlaque(vpX, topL, topR, botL, botR) {
+      const lvl = LEVELS[currentLevelIdx];
       const fadeAlpha = map(distanceTraveled, 0, 460, 235, 0, true);
       const t = 0.42;
       const py = lerp(horizonY, height, t);
@@ -1830,20 +1831,20 @@
       fill(8, 17, 26, fadeAlpha * 0.82);
       stroke(236, 208, 136, fadeAlpha * 0.9);
       strokeWeight(1.2);
-      rect(0, 0, plaqueW, 34, 2);
+      rect(0, 0, plaqueW, 38, 2);
 
       noStroke();
       textAlign(CENTER, CENTER);
       textFont('Bodoni Moda');
       textStyle(NORMAL);
       textSize(10.5);
-      fill(PALETTE.goldBright);
-      text(`${lvl.actLabel}  —  ${lvl.title.toUpperCase()}`, 0, -18);
+      fill(236, 208, 136, fadeAlpha * pulse);
+      text(`${lvl.actLabel}  —  ${lvl.title.toUpperCase()}`, 0, -7);
 
-      textSize(9);
+      textSize(8.5);
       textStyle(ITALIC);
-      fill(232, 220, 198, 215);
-      text('NAVIGATE THE CROWD  ·  PASS TO THE VIP TABLE', 0, 18);
+      fill(232, 220, 198, fadeAlpha * 0.9);
+      text('WEAVE THROUGH GUESTS  →  REACH VIP ARCHWAY', 0, 8);
       textStyle(NORMAL);
 
       pop();
