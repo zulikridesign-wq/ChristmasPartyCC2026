@@ -1816,6 +1816,7 @@
 
     function drawOpeningFloorObjectivePlaque(vpX, topL, topR, botL, botR) {
       const lvl = LEVELS[currentLevelIdx];
+      if (!lvl) return;
       const fadeAlpha = map(distanceTraveled, 0, 460, 235, 0, true);
       const t = 0.42;
       const py = lerp(horizonY, height, t);
@@ -1826,276 +1827,192 @@
       const pulse = 0.75 + 0.25 * sin(frameCount * 0.14);
 
       push();
-      translate(centerX, py);
-      rectMode(CENTER);
-      fill(8, 17, 26, fadeAlpha * 0.82);
-      stroke(236, 208, 136, fadeAlpha * 0.9);
-      strokeWeight(1.2);
-      rect(0, 0, plaqueW, 38, 2);
+      try {
+        translate(centerX, py);
+        rectMode(CENTER);
+        fill(8, 17, 26, fadeAlpha * 0.82);
+        stroke(236, 208, 136, fadeAlpha * 0.9);
+        strokeWeight(1.2);
+        rect(0, 0, plaqueW, 38, 2);
 
-      noStroke();
-      textAlign(CENTER, CENTER);
-      textFont('Bodoni Moda');
-      textStyle(NORMAL);
-      textSize(10.5);
-      fill(236, 208, 136, fadeAlpha * pulse);
-      text(`${lvl.actLabel}  —  ${lvl.title.toUpperCase()}`, 0, -7);
+        noStroke();
+        textAlign(CENTER, CENTER);
+        textFont('Bodoni Moda');
+        textStyle(NORMAL);
+        textSize(10.5);
+        fill(236, 208, 136, fadeAlpha * pulse);
+        text(`${lvl.actLabel}  —  ${lvl.title.toUpperCase()}`, 0, -7);
 
-      textSize(8.5);
-      textStyle(ITALIC);
-      fill(232, 220, 198, fadeAlpha * 0.9);
-      text('WEAVE THROUGH GUESTS  →  REACH VIP ARCHWAY', 0, 8);
-      textStyle(NORMAL);
+        textSize(8.5);
+        textStyle(ITALIC);
+        fill(232, 220, 198, fadeAlpha * 0.9);
+        text('WEAVE THROUGH GUESTS  →  REACH VIP ARCHWAY', 0, 8);
+      } catch (e) {
+        // Fallback so a font/render error never halts the game loop
+      } finally {
+        rectMode(CORNER);
+        textStyle(NORMAL);
+        pop();
+      }
+    }
 
+    function drawHangingOrnaments(vpX) {
+      const positions = [
+        { x: width * 0.14, len: horizonY * 0.34, r: 5, col: PALETTE.goldBright },
+        { x: width * 0.28, len: horizonY * 0.48, r: 6, col: PALETTE.crimson },
+        { x: width * 0.72, len: horizonY * 0.44, r: 5.5, col: PALETTE.goldBright },
+        { x: width * 0.86, len: horizonY * 0.32, r: 5, col: PALETTE.crimson }
+      ];
+      push();
+      for (const p of positions) {
+        const ox = p.x + (vpX - width * 0.5) * 0.22;
+        const sway = sin(frameCount * 0.025 + p.x * 0.01) * 3;
+        stroke(198, 157, 75, 130);
+        strokeWeight(1);
+        line(ox, 0, ox + sway, p.len);
+
+        fill(p.col);
+        stroke(PALETTE.goldBright);
+        strokeWeight(1);
+        circle(ox + sway, p.len + p.r, p.r * 2);
+
+        // Diamond finial
+        fill(PALETTE.creamLight);
+        noStroke();
+        const fy = p.len + p.r * 2 + 5;
+        triangle(ox + sway, fy - 3, ox + sway + 3, fy, ox + sway, fy + 3);
+        triangle(ox + sway, fy - 3, ox + sway - 3, fy, ox + sway, fy + 3);
+      }
+      pop();
+    }
+
+    function drawPerspectiveWallArches(vpX) {
+      push();
+      noFill();
+      stroke(198, 157, 75, 85);
+      strokeWeight(1.1);
+      const count = 3;
+      for (let i = 1; i <= count; i++) {
+        const t = i / (count + 0.5);
+        // Left wall arch
+        const lx = lerp(0, vpX - width * 0.16, t);
+        const lyTop = lerp(height * 0.06, horizonY - 18, t);
+        const lyBot = lerp(height * 0.68, horizonY + height * 0.02, t);
+        const aw = lerp(64, 18, t);
+        beginShape();
+        vertex(lx - aw * 0.5, lyBot);
+        vertex(lx - aw * 0.5, lyTop + aw * 0.5);
+        bezierVertex(lx - aw * 0.5, lyTop, lx + aw * 0.5, lyTop, lx + aw * 0.5, lyTop + aw * 0.5);
+        vertex(lx + aw * 0.5, lyBot);
+        endShape();
+
+        // Right wall arch
+        const rx = lerp(width, vpX + width * 0.16, t);
+        beginShape();
+        vertex(rx - aw * 0.5, lyBot);
+        vertex(rx - aw * 0.5, lyTop + aw * 0.5);
+        bezierVertex(rx - aw * 0.5, lyTop, rx + aw * 0.5, lyTop, rx + aw * 0.5, lyTop + aw * 0.5);
+        vertex(rx + aw * 0.5, lyBot);
+        endShape();
+      }
       pop();
     }
 
     function drawSafeGapChevronGuide(topL, topR, botL, botR) {
-      // Find the closest upcoming guest ahead in the waiter's danger corridor
+      // Find the nearest guest ahead in the danger zone
       let nearest = null;
-      let nearestRelZ = Infinity;
+      let minZ = Infinity;
       for (const g of guests) {
         const relZ = g.z - distanceTraveled;
-        if (relZ > 45 && relZ < 580 && g.inDangerLane && relZ < nearestRelZ) {
+        if (relZ > 30 && relZ < 620 && relZ < minZ) {
+          minZ = relZ;
           nearest = g;
-          nearestRelZ = relZ;
         }
       }
       if (!nearest) return;
 
-      // Recommend passing on the wider open side of the ballroom floor
-      const passRight = nearest.x <= 0;
-      const gapNorm = passRight ? constrain((nearest.x + 0.85) / 1.8 + 0.12, 0.58, 0.86) : constrain((nearest.x + 0.85) / 1.8 - 0.12, 0.14, 0.42);
-      const t = 0.56;
-      const yPos = lerp(horizonY, height, t);
-      const xPos = lerp(lerp(topL, botL, t), lerp(topR, botR, t), gapNorm);
-      const pulse = 0.65 + 0.35 * sin(frameCount * 0.22);
+      const hitRadius = nearest.isCouple ? 0.16 : 0.105;
+      if (abs(nearest.x - waiterX) > hitRadius + 0.18) return;
+
+      const passDir = nearest.x >= 0 ? -1 : 1;
+      const t = 0.62;
+      const gy = lerp(horizonY, height, t);
+      const lEdge = lerp(topL, botL, t);
+      const rEdge = lerp(topR, botR, t);
+      const targetNorm = constrain((nearest.x + passDir * 0.45 + 0.9) / 1.8, 0.14, 0.86);
+      const gx = lerp(lEdge, rEdge, targetNorm);
+      const pulse = 0.55 + 0.45 * sin(frameCount * 0.2);
 
       push();
-      translate(xPos, yPos);
-      // Softly glowing cream-gold safe-gap corridor strip
-      noStroke();
-      fill(236, 208, 136, 36 * pulse);
-      ellipse(0, 0, 86, 24);
-
       noStroke();
       textAlign(CENTER, CENTER);
       textFont('Bodoni Moda');
       textStyle(BOLD);
-      textSize(11);
-      fill(245, 237, 224, 225 * pulse);
-      text(passRight ? 'PASS HERE ►' : '◄ PASS HERE', 0, -18);
+      textSize(10.5);
+      fill(236, 208, 136, 215 * pulse);
+      text(passDir < 0 ? '◄ PASS HERE' : 'PASS HERE ►', gx, gy);
       pop();
-    }
-
-    function drawForegroundCornerFans() {
-      const fanR = min(width * 0.14, 115);
-      const rays = 9;
-
-      push();
-      translate(0, height * 0.62);
-      for (let i = 0; i < rays; i++) {
-        const a1 = -HALF_PI + (PI * i) / rays;
-        const a2 = -HALF_PI + (PI * (i + 1)) / rays;
-        fill(i % 2 === 0 ? PALETTE.crimson : PALETTE.tealDark);
-        stroke(198, 157, 75, 160);
-        strokeWeight(0.9);
-        arc(0, 0, fanR * 2, fanR * 2, a1, a2, PIE);
-      }
-      fill(PALETTE.gold);
-      arc(0, 0, fanR * 0.45, fanR * 0.45, -HALF_PI, HALF_PI, PIE);
-      pop();
-
-      push();
-      translate(width, height * 0.62);
-      for (let i = 0; i < rays; i++) {
-        const a1 = HALF_PI + (PI * i) / rays;
-        const a2 = HALF_PI + (PI * (i + 1)) / rays;
-        fill(i % 2 === 0 ? PALETTE.crimson : PALETTE.tealDark);
-        stroke(198, 157, 75, 160);
-        strokeWeight(0.9);
-        arc(0, 0, fanR * 2, fanR * 2, a1, a2, PIE);
-      }
-      fill(PALETTE.gold);
-      arc(0, 0, fanR * 0.45, fanR * 0.45, HALF_PI, PI + HALF_PI, PIE);
-      pop();
-    }
-
-    function drawHangingOrnaments(vpX) {
-      const sway = sin(frameCount * 0.025) * 4;
-      const positions = [0.14, 0.28, 0.72, 0.86];
-      positions.forEach((f, idx) => {
-        const ox = width * f + (vpX - width * 0.5) * 0.15;
-        const len = (idx === 1 || idx === 2 ? 78 : 112) + (idx % 2) * 14;
-        const endX = ox + sway * (idx % 2 === 0 ? 1 : -1);
-
-        stroke(198, 157, 75, 130);
-        strokeWeight(1);
-        line(ox, 0, endX, len);
-
-        fill(idx % 2 === 0 ? PALETTE.goldBright : PALETTE.crimson);
-        stroke(PALETTE.gold);
-        strokeWeight(1.1);
-        circle(endX, len + 7, 13);
-
-        // Delicate tassel diamond
-        fill(PALETTE.creamLight);
-        noStroke();
-        push();
-        translate(endX, len + 20);
-        rotate(QUARTER_PI);
-        rectMode(CENTER);
-        rect(0, 0, 5, 5);
-        pop();
-      });
-    }
-
-    function drawPerspectiveWallArches(vpX) {
-      const archCount = 3;
-      const scroll = (distanceTraveled * 0.35) % 100;
-      for (let i = 0; i < archCount; i++) {
-        const t = constrain((i / archCount) + (scroll / 100) * (1 / archCount), 0.08, 0.92);
-        const yTop = lerp(horizonY * 0.18, horizonY * 0.85, 1 - t);
-        const yBot = lerp(height * 0.70, horizonY + height * 0.04, 1 - t);
-        const archW = lerp(42, 16, 1 - t);
-        const leftX = lerp(0, vpX - width * 0.16, 1 - t);
-        const rightX = lerp(width, vpX + width * 0.16, 1 - t);
-
-        stroke(198, 157, 75, 70 + t * 70);
-        strokeWeight(1);
-        noFill();
-
-        // Left wall arch
-        arc(leftX + archW * 0.5, yTop + 26, archW, 44, PI, TWO_PI);
-        line(leftX, yTop + 26, leftX, yBot);
-        line(leftX + archW, yTop + 26, leftX + archW, yBot);
-
-        // Right wall arch
-        arc(rightX - archW * 0.5, yTop + 26, archW, 44, PI, TWO_PI);
-        line(rightX, yTop + 26, rightX, yBot);
-        line(rightX - archW, yTop + 26, rightX - archW, yBot);
-      }
     }
 
     function drawGrandSunburstArchway(vpX, progress) {
-      const scaleF = lerp(0.55, 1.38, pow(progress, 1.25));
-      const archW = 190 * scaleF;
-      const archH = 210 * scaleF;
-      const baseY = horizonY + 18 * scaleF;
+      const s = lerp(0.55, 1.45, pow(progress, 2.2));
+      const archW = width * 0.22 * s;
+      const archH = height * 0.34 * s;
+      const baseY = horizonY + 12 * s;
 
       push();
       translate(vpX, baseY);
 
-      // Sunburst fan behind archway
-      const rays = 14;
-      const outerR = archW * 0.88;
-      for (let i = 0; i < rays; i++) {
-        const a1 = PI + (PI * i) / rays;
-        const a2 = PI + (PI * (i + 1)) / rays;
-        fill(i % 2 === 0 ? color(110, 30, 33, 185) : color(236, 208, 136, 55));
+      // Sunburst rays behind archway
+      const rayCount = 12;
+      for (let i = 0; i < rayCount; i++) {
+        const a1 = PI + (PI * i) / rayCount;
+        const a2 = PI + (PI * (i + 1)) / rayCount;
+        fill(i % 2 === 0 ? color(110, 30, 33, 60) : color(236, 208, 136, 36));
         noStroke();
-        arc(0, -archH * 0.48, outerR * 2, outerR * 2, a1, a2, PIE);
+        arc(0, -archH * 0.5, archW * 1.65, archH * 1.5, a1, a2, PIE);
       }
 
-      // Main VIP Archway Portal
-      fill(PALETTE.inkDeep);
-      stroke(PALETTE.goldBright);
-      strokeWeight(1.8);
+      // Main VIP Archway Frame
+      fill(8, 17, 26, 220);
+      stroke(PALETTE.gold);
+      strokeWeight(2);
       beginShape();
       vertex(-archW * 0.5, 0);
-      vertex(-archW * 0.5, -archH * 0.48);
-      vertex(archW * 0.5, -archH * 0.48);
+      vertex(-archW * 0.5, -archH * 0.52);
+      bezierVertex(-archW * 0.5, -archH, archW * 0.5, -archH, archW * 0.5, -archH * 0.52);
       vertex(archW * 0.5, 0);
       endShape(CLOSE);
-      arc(0, -archH * 0.48, archW, archW, PI, TWO_PI);
 
-      // Stepped emerald/teal & gold VIP dais at base
-      for (let s = 0; s < 3; s++) {
-        const sw = archW * (1.06 + s * 0.14);
-        const sy = s * 6 * scaleF;
-        fill(s % 2 === 0 ? PALETTE.teal : PALETTE.tealDark);
-        stroke(PALETTE.gold);
-        strokeWeight(1);
-        rectMode(CENTER);
-        rect(0, sy, sw, 6 * scaleF);
-      }
-
-      // Waiting VIP Champagne Table silhouette inside archway
-      fill(PALETTE.creamLight);
-      stroke(PALETTE.gold);
-      strokeWeight(1.1);
+      // VIP Table silhouette inside archway
+      fill(PALETTE.teal);
+      stroke(PALETTE.goldBright);
+      strokeWeight(1.2);
       rectMode(CENTER);
-      rect(0, -14 * scaleF, 48 * scaleF, 4 * scaleF);
-      line(0, -12 * scaleF, 0, -2 * scaleF);
+      rect(0, -8 * s, archW * 0.56, 14 * s, 2);
 
-      pop();
-    }
-
-    // =========================================================================
-    // 10. MINIMALIST INTERACTIVE KEYCAPS (MIRRORING HANDS-ON-KEYS ARTWORK)
-    // =========================================================================
-    function drawMinimalistKeycap(cx, cy, size, label, isActive) {
-      push();
-      translate(cx, cy);
-      rectMode(CENTER);
-
-      fill(isActive ? PALETTE.goldBright : PALETTE.ink);
-      stroke(isActive ? PALETTE.creamLight : PALETTE.gold);
-      strokeWeight(1.4);
-      rect(0, isActive ? 1.5 : 0, size, size, 3);
-
-      fill(isActive ? PALETTE.crimsonBright : PALETTE.crimson);
-      stroke(198, 157, 75, 180);
-      strokeWeight(0.9);
-      rect(0, isActive ? 1 : -1, size - 7, size - 7, 2);
-
+      // Tiny golden pyramid silhouette on the VIP table
+      fill(236, 208, 136, 190);
       noStroke();
-      textAlign(CENTER, CENTER);
-      textFont('Bodoni Moda');
-      textStyle(BOLD);
-      textSize(size * 0.44);
-      fill(PALETTE.creamLight);
-      text(label, 0, isActive ? 1 : -1);
+      triangle(-14 * s, -15 * s, 14 * s, -15 * s, 0, -34 * s);
+
       pop();
     }
 
-    function drawMinimalistBottomKeycaps() {
-      const keySize = 40;
-      const marginX = 38;
-      const keyY = height - 42;
-
-      const leftHeld = keys.left || pointerHold.left;
-      const rightHeld = keys.right || pointerHold.right;
-
-      hudKeyHitboxes.left = {
-        x: marginX - keySize * 0.5,
-        y: keyY - keySize * 0.5,
-        w: keySize,
-        h: keySize
-      };
-      hudKeyHitboxes.right = {
-        x: width - marginX - keySize * 0.5,
-        y: keyY - keySize * 0.5,
-        w: keySize,
-        h: keySize
-      };
-
-      drawMinimalistKeycap(marginX, keyY, keySize, '◄', leftHeld);
-      drawMinimalistKeycap(width - marginX, keyY, keySize, '►', rightHeld);
-
-      // Subtle Bodoni caption beside left keycap during opening seconds of Act I
-      if (currentLevelIdx === 0 && distanceTraveled < 420) {
-        const alpha = map(distanceTraveled, 0, 420, 220, 0);
-        push();
-        noStroke();
-        textAlign(LEFT, CENTER);
-        textFont('Bodoni Moda');
-        textStyle(ITALIC);
-        textSize(12);
-        fill(232, 220, 198, alpha);
-        text('Steer & balance with ◄ / ► keys', marginX + keySize * 0.5 + 12, keyY);
-        pop();
+    function drawForegroundCornerFans() {
+      const r = min(width, height) * 0.095;
+      push();
+      const rays = 6;
+      for (let i = 0; i < rays; i++) {
+        const a1 = (HALF_PI * i) / rays;
+        const a2 = (HALF_PI * (i + 1)) / rays;
+        fill(i % 2 === 0 ? color(110, 30, 33, 120) : color(41, 75, 82, 120));
+        stroke(198, 157, 75, 110);
+        strokeWeight(0.9);
+        // Top-left corner
+        arc(10, 10, r * 2, r * 2, a1, a2, PIE);
       }
+      pop();
     }
 
     // =========================================================================
@@ -2843,43 +2760,83 @@
 
     function drawMinimalistArchwayTracker() {
       const lvl = LEVELS[currentLevelIdx];
-      const progRatio = constrain(distanceTraveled / lvl.corridorLength, 0, 1);
+      const progress = constrain(distanceTraveled / lvl.corridorLength, 0, 1);
 
-      const trackH = min(height * 0.36, 200);
-      const trackX = width - 26;
-      const trackBottomY = height * 0.68;
-      const trackTopY = trackBottomY - trackH;
+      const x = width - 34;
+      const topY = height * 0.24;
+      const botY = height * 0.72;
+      const markerY = lerp(botY, topY, progress);
 
       push();
-      // Delicate vertical hairline track
-      stroke(198, 157, 75, 95);
+      // Vertical hairline rail
+      stroke(198, 157, 75, 90);
       strokeWeight(1.2);
-      line(trackX, trackTopY, trackX, trackBottomY);
+      line(x, topY, x, botY);
 
-      // Filled champagne gold progress segment
-      const currentY = lerp(trackBottomY, trackTopY, progRatio);
-      stroke(PALETTE.goldBright);
-      strokeWeight(2.4);
-      line(trackX, trackBottomY, trackX, currentY);
+      // Filled progress portion
+      stroke(236, 208, 136, 220);
+      strokeWeight(2.2);
+      line(x, botY, x, markerY);
 
-      // Tiny Archway Crest at top
+      // Minimalist VIP Archway icon at the top
       noFill();
       stroke(PALETTE.goldBright);
       strokeWeight(1.2);
-      arc(trackX, trackTopY - 6, 12, 14, PI, TWO_PI);
+      arc(x, topY - 4, 14, 16, PI, TWO_PI);
+      line(x - 7, topY - 4, x - 7, topY + 2);
+      line(x + 7, topY - 4, x + 7, topY + 2);
 
-      // Diamond marker
-      fill(PALETTE.creamLight);
+      // Moving champagne diamond marker
+      fill(PALETTE.goldBright);
       stroke(PALETTE.ink);
       strokeWeight(1);
       push();
-      translate(trackX, currentY);
+      translate(x, markerY);
       rotate(QUARTER_PI);
       rectMode(CENTER);
-      rect(0, 0, 7, 7);
+      rect(0, 0, 8, 8);
       pop();
 
+      // Subtle percentage readout below the track
+      noStroke();
+      textAlign(CENTER, CENTER);
+      textFont('Bodoni Moda');
+      textStyle(NORMAL);
+      textSize(9);
+      fill(232, 220, 198, 200);
+      text(`${round(progress * 100)}%`, x, botY + 14);
       pop();
+    }
+
+    function drawMinimalistBottomKeycaps() {
+      const size = 46;
+      const padX = 24;
+      const padY = 24;
+      const leftActive = keys.left || pointerHold.left;
+      const rightActive = keys.right || pointerHold.right;
+
+      hudKeyHitboxes.left = { x: padX, y: height - padY - size, w: size, h: size };
+      hudKeyHitboxes.right = { x: width - padX - size, y: height - padY - size, w: size, h: size };
+
+      [
+        { box: hudKeyHitboxes.left, label: '◄', active: leftActive },
+        { box: hudKeyHitboxes.right, label: '►', active: rightActive }
+      ].forEach(({ box, label, active }) => {
+        push();
+        fill(active ? PALETTE.crimson : color(8, 17, 26, 200));
+        stroke(active ? PALETTE.creamLight : PALETTE.gold);
+        strokeWeight(1.4);
+        rect(box.x, box.y, box.w, box.h, 3);
+
+        noStroke();
+        fill(PALETTE.creamLight);
+        textAlign(CENTER, CENTER);
+        textFont('Bodoni Moda');
+        textStyle(BOLD);
+        textSize(18);
+        text(label, box.x + box.w * 0.5, box.y + box.h * 0.5 + 1);
+        pop();
+      });
     }
 
     // =========================================================================
